@@ -313,6 +313,104 @@
     .result-msg { font-size: 18px; margin-bottom: 14px; line-height: 1.6; }
     .result-actions { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 
+    /* ===== がめんの キーボード（タッチたんまつ だけ。パソコンでは ぜったいに 出さない） ===== */
+    .kb-toggle,
+    .vkb {
+      display: none;
+    }
+
+    body.is-touch .kb-toggle {
+      display: inline-block;
+    }
+
+    body.is-touch.kb-open {
+      padding-bottom: var(--kb-h, 240px);
+    }
+
+    /* タッチたんまつでは、がめんの はばに おさめる（よこに はみ出さない） */
+    body.is-touch {
+      overflow-x: hidden;
+    }
+
+    body.is-touch .container {
+      box-sizing: border-box;
+      width: calc(100% - 20px);
+      margin: 12px 0;
+    }
+
+    @media (max-width: 480px) {
+      body.is-touch .container {
+        padding: 18px 12px;
+      }
+    }
+
+    body.is-touch.kb-open .vkb {
+      display: block;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 500; /* ガチャ・きせかえ（1000）より 下 */
+      padding: 10px 6px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-top: 4px solid #fbcfe8;
+      box-shadow: 0 -6px 20px rgba(168, 85, 247, 0.18);
+    }
+
+    .vkb-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin: 0 auto 7px;
+      max-width: 760px;
+    }
+
+    .vkb-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .vkb-key {
+      flex: 1 1 0;
+      max-width: 68px;
+      min-width: 0;
+      min-height: 56px;
+      padding: 0;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffffff, #fdf2f8);
+      color: #7c3aed;
+      font-family: inherit;
+      font-size: 26px;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #e9d5ff, 0 0 0 2px #f5d0fe inset;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .vkb-key.wide {
+      flex-grow: 1.7;
+      max-width: 116px;
+      font-size: 18px;
+      color: #db2777;
+      background: linear-gradient(180deg, #ffffff, #ffe4e6);
+    }
+
+    .vkb-key.pressed {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 #e9d5ff, 0 0 0 2px #f0abfc inset;
+      background: linear-gradient(180deg, #fbcfe8, #e9d5ff);
+    }
+
+    @media (max-width: 420px) {
+      .vkb-row { gap: 4px; }
+      .vkb-key { min-height: 52px; font-size: 22px; border-radius: 10px; }
+      .vkb-key.wide { font-size: 15px; }
+    }
+
     @keyframes shake {
       0% { transform: translateX(0); }
       20% { transform: translateX(-10px); }
@@ -379,11 +477,15 @@
       <button class="icon-btn" onclick="speakCurrentWord()">🔊 おと</button>
       <button class="icon-btn" onclick="showHint()">💡 つぎの１もじ</button>
       <button class="icon-btn reset-btn" onclick="initGame()">🔄 りせっと</button>
+      <button class="icon-btn kb-toggle" id="kb-toggle" onclick="toggleKeyboard()">⌨️ キーボードを しまう</button>
     </div>
   </div>
 
   <div class="input-display" id="input-text">＿</div>
 </div>
+
+<!-- がめんの キーボード（タッチたんまつ だけ 出る） -->
+<div class="vkb" id="vkb" aria-label="キーボード"></div>
 
 <!-- てすとの けっか -->
 <div class="hy-overlay" id="result-overlay" role="dialog" aria-modal="true">
@@ -694,10 +796,15 @@
     }
   }, { once: true });
 
-  window.addEventListener('keydown', (e) => {
+  // パソコンの キーボード
+  window.addEventListener('keydown', (e) => handleKey(e.key));
+
+  // 1もじ 入力されたときの しょり（パソコンの キーボードと がめんの キーボードで きょうつう）
+  function handleKey(key) {
     // ガチャ・きせかえ・けっか画面が でているときや、つぎの もんだいを まっているときは うけつけない
     if (isModalOpen() || waitingNext || testFinished) return;
 
+    const e = { key };
     if (e.key === 'Backspace') {
       typedText = typedText.slice(0, -1);
       updateInputDisplay();
@@ -770,9 +877,83 @@
         }
       }
     }
-  });
+  }
+
+  /* ===== がめんの キーボード（タブレット・スマホ よう） ===== */
+  const KB_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm-'];
+  const KB_SAVE_KEY = 'hiyori-typing-keyboard';
+  // ゆびで さわる たんまつ（タブレット・スマホ）だけ true。マウスの パソコンは false
+  const touchQuery = window.matchMedia('(pointer: coarse)');
+
+  function buildKeyboard() {
+    const kb = document.getElementById('vkb');
+    kb.innerHTML = KB_ROWS.map((row, i) => {
+      let keys = [...row].map(ch => `<button type="button" tabindex="-1" class="vkb-key" data-key="${ch}">${ch}</button>`).join('');
+      if (i === KB_ROWS.length - 1) {
+        keys += `<button type="button" tabindex="-1" class="vkb-key wide" data-key="Backspace" aria-label="1もじ けす">⌫ けす</button>`;
+      }
+      return `<div class="vkb-row">${keys}</div>`;
+    }).join('');
+
+    // pointerdown で すぐ 入力（ダブルタップの ズームや フォーカスを ふせぐ）
+    kb.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('.vkb-key');
+      if (!btn) return;
+      e.preventDefault();
+      btn.classList.add('pressed');
+      setTimeout(() => btn.classList.remove('pressed'), 120);
+      if (!samanthaVoice) loadVoices();
+      handleKey(btn.dataset.key);
+    });
+  }
+
+  function setKeyboardOpen(open) {
+    document.body.classList.toggle('kb-open', open);
+    document.getElementById('kb-toggle').innerText = open ? '⌨️ キーボードを しまう' : '⌨️ キーボードを 出す';
+    try { localStorage.setItem(KB_SAVE_KEY, open ? 'open' : 'closed'); } catch (e) { /* むし */ }
+    updateKeyboardSpace();
+    if (open) scrollGameIntoView();
+  }
+
+  // もんだいと 入力らんが キーボードの 上に 見えるように スクロール
+  function scrollGameIntoView() {
+    requestAnimationFrame(() => {
+      const kb = document.getElementById('vkb');
+      const bottom = document.getElementById('input-text').getBoundingClientRect().bottom;
+      const visibleBottom = window.innerHeight - kb.offsetHeight - 10;
+      if (bottom > visibleBottom) window.scrollBy({ top: bottom - visibleBottom, behavior: 'smooth' });
+    });
+  }
+
+  function toggleKeyboard() {
+    setKeyboardOpen(!document.body.classList.contains('kb-open'));
+  }
+
+  // キーボードの たかさぶん、下に すきまを あける
+  function updateKeyboardSpace() {
+    const kb = document.getElementById('vkb');
+    document.body.style.setProperty('--kb-h', (kb.offsetHeight + 12) + 'px');
+  }
+
+  function applyTouchMode() {
+    const isTouch = touchQuery.matches;
+    document.body.classList.toggle('is-touch', isTouch);
+    if (isTouch) {
+      // さいしょは 出す。「しまう」を えらんだ ことが あれば しまったまま
+      let saved = null;
+      try { saved = localStorage.getItem(KB_SAVE_KEY); } catch (e) { /* むし */ }
+      setKeyboardOpen(saved !== 'closed');
+    } else {
+      document.body.classList.remove('kb-open');
+    }
+  }
+
+  window.addEventListener('resize', updateKeyboardSpace);
+  if (touchQuery.addEventListener) touchQuery.addEventListener('change', applyTouchMode);
 
   window.onload = () => {
+    buildKeyboard();
+    applyTouchMode();
     Closet.mountMini(document.getElementById('mini-avatar'));
     loadVoices();
     initGame();
