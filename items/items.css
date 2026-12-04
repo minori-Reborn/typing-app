@@ -1,0 +1,309 @@
+/* ==========================================================
+ * items/items.css  ―  ガチャ・きせかえルーム・アバターの見た目
+ * ========================================================== */
+
+/* ---------- ポップアップ共通 ---------- */
+.hy-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(91, 33, 182, 0.28);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.hy-overlay.open { opacity: 1; pointer-events: auto; }
+
+.hy-modal {
+  position: relative;
+  background: #fffafd;
+  border-radius: 28px;
+  padding: 22px;
+  width: 100%;
+  max-width: 460px;
+  max-height: 94vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 50px rgba(168, 85, 247, 0.3);
+  border: 5px solid #fbcfe8;
+  transform: scale(0.85);
+  transition: transform 0.3s cubic-bezier(.34, 1.56, .64, 1);
+  text-align: center;
+  color: #4c1d95;
+}
+.hy-overlay.open .hy-modal { transform: scale(1); }
+
+.hy-btn {
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 16px;
+  padding: 10px 20px;
+  border-radius: 50px;
+  border: 3px solid #f472b6;
+  background: #ffffff;
+  color: #db2777;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #f9a8d4;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.hy-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #f9a8d4; }
+.hy-btn.primary, .hy-btn.active {
+  background: linear-gradient(90deg, #ffb3ba, #ffdfba, #ffffba, #baffc9, #bae1ff, #e8baff);
+  color: #5b21b6;
+  border-color: #c084fc;
+  box-shadow: 0 4px 0 #c084fc;
+}
+.hy-btn.small { font-size: 14px; padding: 7px 14px; }
+.hy-btn.ghost { border-style: dashed; box-shadow: none; color: #a855f7; border-color: #d8b4fe; }
+
+.hy-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 3px solid #f9a8d4;
+  background: #fff;
+  color: #ec4899;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+  z-index: 2;
+}
+
+/* ---------- アイテムカード（白いアイテムが うもれないように パステル＋かげ＋ふち） ---------- */
+.hy-item-card {
+  position: relative;
+  font-family: inherit;
+  border-radius: 18px;
+  padding: 8px 6px 6px;
+  border: 3px solid #fff;
+  cursor: pointer;
+  color: #4c1d95;
+  box-shadow: 0 4px 10px rgba(124, 58, 237, 0.18), inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.hy-item-card:not(.locked):hover { transform: translateY(-3px) scale(1.03); }
+.hy-item-card.r1 { background: linear-gradient(160deg, #dcfce7, #cffafe); border-color: #86efac; }
+.hy-item-card.r2 { background: linear-gradient(160deg, #e0e7ff, #f3e8ff); border-color: #a5b4fc; }
+.hy-item-card.r3 {
+  background: linear-gradient(135deg, #ffe4e6, #fef3c7, #dcfce7, #dbeafe, #f3e8ff);
+  border-color: #f0abfc;
+  box-shadow: 0 4px 14px rgba(236, 72, 153, 0.3), 0 0 0 2px #fde68a inset;
+}
+.hy-item-card.equipped {
+  outline: 4px solid #f472b6;
+  outline-offset: 2px;
+}
+.hy-item-card.locked { cursor: not-allowed; filter: saturate(0.4); opacity: 0.75; }
+.hy-item-card.locked .hy-item-thumb svg { filter: brightness(0) opacity(0.22); }
+
+.hy-item-thumb {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
+}
+.hy-item-thumb svg {
+  width: 100%;
+  height: 100%;
+  /* 白いアイテムでも 形がわかるように うすい かげ */
+  filter: drop-shadow(0 1px 1.5px rgba(91, 33, 182, 0.35));
+}
+.hy-item-stars { color: #f59e0b; font-size: 12px; letter-spacing: 1px; margin-top: 3px; text-shadow: 0 1px 0 #fff; }
+.hy-item-name { font-size: 12px; line-height: 1.25; min-height: 30px; display: flex; align-items: center; justify-content: center; }
+.hy-item-slot { font-size: 10px; color: #a78bfa; }
+.hy-badge {
+  position: absolute; top: -9px; left: -6px;
+  background: #f472b6; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 20px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15); z-index: 1;
+}
+.hy-lock { position: absolute; top: 4px; right: 6px; font-size: 14px; }
+
+/* ---------- きせかえルーム ---------- */
+.hy-closet-modal { max-width: 860px; }
+.hy-closet-title { font-size: 24px; font-weight: 900; color: #ec4899; margin-bottom: 12px; }
+.hy-closet-body { display: flex; gap: 18px; align-items: flex-start; }
+.hy-closet-left { flex: 0 0 260px; display: flex; flex-direction: column; align-items: center; gap: 10px; position: sticky; top: 0; }
+.hy-closet-right { flex: 1; min-width: 0; }
+.hy-stage {
+  width: 250px;
+  height: 320px;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.9) 0 6px, transparent 7px),
+    radial-gradient(circle at 80% 35%, rgba(255, 255, 255, 0.8) 0 4px, transparent 5px),
+    radial-gradient(circle at 20% 70%, rgba(255, 255, 255, 0.8) 0 5px, transparent 6px),
+    linear-gradient(180deg, #fbcfe8 0%, #e9d5ff 55%, #bae6fd 100%);
+  border: 4px solid #fff;
+  box-shadow: 0 6px 18px rgba(168, 85, 247, 0.25);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+.hy-stage::after {
+  content: '';
+  position: absolute;
+  bottom: 10px;
+  width: 150px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(124, 58, 237, 0.15);
+}
+.hy-stage-avatar { width: 230px; height: 310px; position: relative; z-index: 1; }
+.hy-stage-avatar svg { width: 100%; height: 100%; animation: hy-bob 2.6s ease-in-out infinite; }
+.hy-view-toggle { display: flex; gap: 8px; }
+.hy-count { font-size: 16px; margin-bottom: 10px; color: #7c3aed; }
+.hy-count b { color: #ec4899; font-size: 20px; }
+.hy-item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 12px;
+  padding: 10px 4px;
+}
+
+@keyframes hy-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@media (max-width: 680px) {
+  .hy-closet-body { flex-direction: column; align-items: center; }
+  .hy-closet-left { position: static; flex: none; }
+  .hy-stage { width: 210px; height: 270px; }
+  .hy-stage-avatar { width: 195px; height: 262px; }
+  .hy-closet-right { width: 100%; }
+  .hy-item-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+}
+
+/* ---------- 小さいアバター（タイピング画面） ---------- */
+.hy-mini {
+  width: 92px;
+  height: 118px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fce7f3, #ede9fe 60%, #e0f2fe);
+  border: 3px solid #fff;
+  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.25);
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+.hy-mini:hover { transform: scale(1.05) rotate(-2deg); }
+.hy-mini-svg { width: 100%; height: 100%; animation: hy-bob 2.6s ease-in-out infinite; }
+
+/* ---------- ガチャ ---------- */
+.hy-gacha-modal { max-width: 420px; overflow: hidden; }
+.hy-gacha.is-rainbow .hy-gacha-modal {
+  border: 6px solid transparent;
+  background:
+    linear-gradient(#fffafd, #fffafd) padding-box,
+    linear-gradient(90deg, #ff6b8b, #ffa94d, #ffe066, #69db7c, #4dabf7, #b197fc) border-box;
+  box-shadow: 0 0 40px rgba(250, 204, 21, 0.6), 0 20px 50px rgba(168, 85, 247, 0.4);
+}
+.hy-gacha-title { font-size: 26px; font-weight: 900; color: #ec4899; }
+.hy-gacha.is-rainbow .hy-gacha-title {
+  background: linear-gradient(90deg, #f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hy-gacha-sub { font-size: 14px; color: #7c3aed; margin: 4px 0 6px; }
+.hy-gacha-stage {
+  position: relative;
+  height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hy-rays {
+  position: absolute;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(253, 224, 71, 0.55) 0 10deg, rgba(255, 255, 255, 0) 10deg 22deg);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%);
+  mask: radial-gradient(circle, #000 20%, transparent 68%);
+  opacity: 0;
+  transform: scale(0.3);
+  transition: opacity 0.4s ease, transform 0.6s ease;
+  pointer-events: none; /* ボタンの クリックを じゃましない */
+}
+.hy-gacha.is-rainbow .hy-rays {
+  background: repeating-conic-gradient(#fda4af 0 8deg, #fde68a 8deg 16deg, #86efac 16deg 24deg, #93c5fd 24deg 32deg, #d8b4fe 32deg 40deg);
+}
+.hy-rays.show { opacity: 1; transform: scale(1); animation: hy-spin 8s linear infinite; }
+@keyframes hy-spin { from { rotate: 0deg; } to { rotate: 360deg; } }
+
+.hy-chest {
+  position: relative;
+  z-index: 1;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  width: 220px;
+  animation: hy-float 1.6s ease-in-out infinite;
+}
+.hy-chest-svg { width: 100%; overflow: visible; }
+.hy-chest-lid { transform-box: fill-box; transform-origin: 0% 100%; transition: transform 0.5s cubic-bezier(.34, 1.56, .64, 1); }
+.hy-chest.shaking { animation: hy-shake 0.18s linear infinite; }
+.hy-chest.opened { animation: hy-fadeaway 0.7s ease forwards 0.35s; }
+.hy-chest.opened .hy-chest-lid { transform: translate(-6px, -40px) rotate(-38deg); }
+@keyframes hy-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes hy-shake {
+  0% { transform: rotate(0) translateX(0); }
+  25% { transform: rotate(-6deg) translateX(-4px); }
+  75% { transform: rotate(6deg) translateX(4px); }
+  100% { transform: rotate(0) translateX(0); }
+}
+@keyframes hy-fadeaway { to { opacity: 0; transform: scale(1.3) translateY(20px); } }
+
+.hy-reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.hy-reveal > * { animation: hy-pop 0.6s cubic-bezier(.34, 1.56, .64, 1) both; }
+.hy-item-card.big { width: 170px; padding: 12px; cursor: default; }
+.hy-item-card.big .hy-item-thumb { height: 130px; }
+.hy-item-card.big .hy-item-stars { font-size: 20px; }
+.hy-item-card.big .hy-item-name { font-size: 17px; min-height: 0; margin-top: 2px; }
+.hy-item-rarity { font-size: 13px; color: #db2777; }
+.hy-get-msg {
+  margin-top: 8px;
+  font-size: 26px;
+  font-weight: 900;
+  color: #f472b6;
+  text-shadow: 2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff;
+  animation-delay: 0.2s !important;
+}
+.hy-complete {
+  background: #fff;
+  border-radius: 20px;
+  padding: 18px;
+  font-size: 17px;
+  line-height: 1.6;
+  border: 3px dashed #f9a8d4;
+}
+@keyframes hy-pop { from { opacity: 0; transform: scale(0.2) rotate(-10deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+
+.hy-gacha-hint { min-height: 26px; font-size: 17px; color: #a855f7; animation: hy-blink 1.2s ease-in-out infinite; }
+@keyframes hy-blink { 50% { opacity: 0.4; } }
+.hy-gacha-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
