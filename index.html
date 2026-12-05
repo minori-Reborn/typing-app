@@ -430,6 +430,7 @@
   <div class="top-bar">
     <button class="chip player" id="player-chip" onclick="Play.switchPlayer()">👤 <span id="player-name"></span>（かえる）</button>
     <button class="chip stage" id="stage-chip" onclick="StageSelect.open()">📚 <span id="stage-name"></span></button>
+    <button class="chip" id="showcase-chip" onclick="Showcase.open()">👀 みんなのコーデ</button>
     <button class="hy-gear" id="game-gear" aria-label="おとなの メニュー（ながおし）">⚙️</button>
   </div>
 
@@ -514,6 +515,7 @@
 <script src="game/admin.js"></script>
 <script src="game/screens.js"></script>
 <script src="game/stagesel.js"></script>
+<script src="game/showcase.js"></script>
 <script src="game/play.js"></script>
 <script>
   Screens.onLogin(() => Play.onLogin());

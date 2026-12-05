@@ -28,6 +28,7 @@
               <button type="button" class="hy-btn small" data-view="back">🔄 うしろ</button>
             </div>
             <button type="button" class="hy-btn small ghost hy-undress">ぜんぶ ぬぐ</button>
+            <div class="hy-colors"></div>
           </div>
           <div class="hy-closet-right">
             <div class="hy-count"></div>
@@ -59,6 +60,19 @@
       if (item && item.slot === 'back' && global.Wardrobe.isEquipped(id)) view = 'back';
       if (item && item.slot === 'face' && global.Wardrobe.isEquipped(id)) view = 'front';
       renderStage();
+    });
+
+    // キャラの 色を えらぶ
+    overlay.querySelector('.hy-colors').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-part]');
+      if (!b) return;
+      const opt = global.ItemData.colorOption(b.dataset.part, b.dataset.color);
+      if (b.classList.contains('locked')) {
+        const t = global.ItemData.COLOR_PARTS[opt.part].test;
+        if (global.UI) global.UI.toast(`🔒 ステージ${opt.stage}の 日本語テスト${t}で 100てんを とると つかえるよ`, 3500);
+        return;
+      }
+      global.Wardrobe.setColor(b.dataset.part, b.dataset.color);
     });
 
     global.Wardrobe.subscribe(() => { if (overlay.classList.contains('open')) refresh(); });
@@ -113,8 +127,27 @@
     }).join('');
   }
 
+  // かみ・め・はだの 色
+  function renderColors() {
+    const { COLOR_PARTS, COLOR_OPTIONS } = global.ItemData;
+    const cur = global.Wardrobe.getColors();
+    const unlocked = global.Wardrobe.getUnlockedColors();
+    const key = { hair: 'hair', eye: 'eye', skin: 'skin' };
+    overlay.querySelector('.hy-colors').innerHTML = '<div class="hy-colors-title">🎨 キャラの 色</div>' +
+      Object.entries(COLOR_PARTS).map(([part, info]) => {
+        const opts = COLOR_OPTIONS.filter((o) => o.part === part);
+        return `<div class="hy-color-row"><span class="hy-color-name">${info.name}</span>${opts.map((o) => {
+          const open = o.id === 'default' || unlocked.includes(o.id);
+          const on = (cur[part] || 'default') === o.id;
+          return `<button type="button" class="hy-swatch ${open ? '' : 'locked'} ${on ? 'on' : ''}" data-part="${part}" data-color="${o.id}"
+            title="${open ? o.name : 'まだ つかえないよ'}" style="--c:${o.c[key[part]]}">${open ? '' : '🔒'}</button>`;
+        }).join('')}</div>`;
+      }).join('');
+  }
+
   function refresh() {
     renderStage();
+    renderColors();
     renderGrid();
   }
 

@@ -300,3 +300,28 @@
 .hy-group-title small { color: #a78bfa; font-size: 13px; margin-left: 6px; }
 .hy-shards { font-size: 14px; color: #b45309; }
 .hy-closet .hy-item-card.locked { cursor: help; }
+.hy-colors { width: 100%; background: #fff; border: 2px solid #f3e8ff; border-radius: 16px; padding: 8px 10px; box-sizing: border-box; }
+.hy-colors-title { font-weight: 900; color: #7c3aed; font-size: 14px; margin-bottom: 4px; }
+.hy-color-row { display: flex; align-items: center; gap: 6px; margin: 5px 0; flex-wrap: wrap; }
+.hy-color-name { font-size: 12px; color: #db2777; width: 62px; text-align: left; font-weight: 900; }
+.hy-swatch {
+  width: 30px; height: 30px; border-radius: 50%; padding: 0; cursor: pointer;
+  background: var(--c); border: 3px solid #fff; box-shadow: 0 0 0 2px #e9d5ff; font-size: 12px;
+}
+.hy-swatch.on { box-shadow: 0 0 0 3px #f472b6; transform: scale(1.12); }
+.hy-swatch.locked { background: #e5e7eb; cursor: help; }
+
+/* ---------- みんなのコーデ ---------- */
+.hy-showcase { z-index: 950; }
+.hy-showcase .hy-screen-modal { max-width: 900px; }
+.hy-sc-note { font-size: 13px; color: #a855f7; margin: -8px 0 12px; }
+.hy-show-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.hy-show-card { background: #fff; border: 3px solid #fbcfe8; border-radius: 22px; padding: 10px; }
+.hy-show-avatar { height: 200px; border-radius: 16px; background: linear-gradient(180deg, #fce7f3, #ede9fe 60%, #e0f2fe); }
+.hy-show-avatar svg { height: 100%; width: auto; }
+.hy-show-sub { font-size: 13px; color: #7c3aed; font-weight: 900; }
+.hy-show-sub rt { font-size: 0.5em; }
+.hy-show-items { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 6px; }
+.hy-show-item { width: 46px; padding: 3px; border-width: 2px; border-radius: 12px; }
+.hy-show-item .hy-item-thumb { height: 34px; }
+.hy-show-none { font-size: 13px; color: #a78bfa; }
