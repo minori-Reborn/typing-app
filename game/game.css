@@ -228,3 +228,75 @@
 }
 .chip.player { color: #db2777; border-color: #fbcfe8; }
 .top-bar .hy-gear { width: 36px; height: 36px; font-size: 17px; border-width: 2px; }
+.chip.stage { color: #0d9488; border-color: #99f6e4; }
+.chip.stage rt, .hy-sc-level rt { font-size: 0.5em; }
+.chip.shard { margin-top: 6px; font-size: 13px; padding: 3px 12px; color: #a16207; border-color: #fde68a; background: #fffbeb; }
+.chip.shard b { color: #d97706; font-size: 15px; }
+.japanese small.genre { font-size: 14px; color: #a78bfa; }
+.progress-dots { flex-wrap: wrap; max-width: 320px; margin-left: auto; margin-right: auto; }
+.progress-dots.many span { width: 8px; height: 8px; border-width: 1px; }
+.result-score small { font-size: 24px; }
+.result-msg b { color: #db2777; }
+.icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ---------- ステージを えらぶ がめん ---------- */
+.hy-stagesel .hy-screen-modal { max-width: 640px; }
+.hy-stage-list { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.hy-stage-card {
+  background: #fff;
+  border: 3px solid #e9d5ff;
+  border-radius: 22px;
+  padding: 14px 16px;
+  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.12);
+}
+.hy-stage-card.current { border-color: #f472b6; box-shadow: 0 0 0 4px #fce7f3, 0 6px 16px rgba(236, 72, 153, 0.2); }
+.hy-stage-card.locked { background: #f5f3ff; border-style: dashed; color: #8b7fb0; }
+.hy-sc-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.hy-sc-title { font-size: 22px; font-weight: 900; color: #db2777; }
+.hy-stage-card.locked .hy-sc-title { color: #a78bfa; }
+.hy-sc-level { font-size: 14px; font-weight: 900; color: #0d9488; background: #f0fdfa; border-radius: 20px; padding: 2px 10px; }
+.hy-sc-items { margin-left: auto; font-size: 14px; color: #7c3aed; font-weight: 900; }
+.hy-sc-lock { font-size: 15px; line-height: 1.6; }
+.hy-sc-label { font-size: 15px; font-weight: 900; color: #7c3aed; margin: 10px 0 6px; }
+.hy-sc-label small { font-size: 12px; color: #a78bfa; font-weight: 700; }
+.hy-sc-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.hy-sc-test {
+  font-family: inherit; font-weight: 900; font-size: 17px;
+  min-width: 64px; min-height: 44px; padding: 4px 12px;
+  border-radius: 16px; border: 3px solid #f9a8d4; background: #fff; color: #db2777;
+  cursor: pointer; box-shadow: 0 3px 0 #fbcfe8;
+}
+.hy-sc-test.ja { border-color: #a5b4fc; color: #4f46e5; box-shadow: 0 3px 0 #c7d2fe; }
+.hy-sc-test.done { background: linear-gradient(135deg, #fef9c3, #fde68a); border-color: #f59e0b; color: #92400e; }
+.hy-sc-test:active { transform: translateY(3px); box-shadow: none; }
+.hy-sc-key { display: block; width: 100%; margin-top: 12px; font-size: 18px; }
+.hy-sc-key small { font-size: 13px; }
+.hy-sc-key.done { background: linear-gradient(135deg, #dcfce7, #fef9c3); border-color: #34d399; color: #047857; }
+
+/* ---------- たからばこ（スペシャル・かけら） ---------- */
+.hy-gacha.is-special .hy-gacha-modal { background: linear-gradient(160deg, #fffbeb, #fef3c7, #fce7f3); }
+.hy-gacha.is-special .hy-gacha-title { color: #b45309; }
+.hy-gacha-stage.tall { height: 360px; transition: height 0.3s ease; }
+.hy-set-grid { display: grid; grid-template-columns: repeat(2, 110px); gap: 8px; justify-content: center; }
+.hy-item-card.mid { width: 110px; padding: 6px; cursor: default; }
+.hy-item-card.mid .hy-item-thumb { height: 70px; }
+.hy-shard-msg { margin-top: 8px; font-size: 15px; line-height: 1.6; background: #fffbeb; border: 2px dashed #fcd34d; border-radius: 16px; padding: 8px 12px; }
+.hy-shard-msg b { color: #d97706; }
+.hy-shard-msg small { color: #92400e; }
+.hy-exchange .hy-modal { max-width: 560px; }
+.hy-exchange .hy-item-grid { max-height: 50vh; overflow-y: auto; padding: 8px 4px; }
+.hy-item-card.r4 {
+  background: linear-gradient(150deg, #fef9c3, #fde68a, #fbcfe8);
+  border-color: #f59e0b;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35), 0 0 0 2px #fff7ed inset;
+}
+.hy-stage-mark {
+  display: inline-block; margin-top: 2px; font-size: 10px; font-weight: 900;
+  color: #fff; background: #a78bfa; border-radius: 10px; padding: 0 6px;
+}
+
+/* ---------- きせかえルーム（ステージごと） ---------- */
+.hy-group-title { text-align: left; font-weight: 900; color: #db2777; margin: 10px 4px 0; font-size: 17px; }
+.hy-group-title small { color: #a78bfa; font-size: 13px; margin-left: 6px; }
+.hy-shards { font-size: 14px; color: #b45309; }
+.hy-closet .hy-item-card.locked { cursor: help; }

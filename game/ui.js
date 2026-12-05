@@ -76,7 +76,7 @@
   }
 
   let toastTimer = null;
-  function toast(message) {
+  function toast(message, ms = 2200) {
     let t = document.getElementById('hy-toast');
     if (!t) {
       t = el('<div id="hy-toast" class="hy-toast"></div>');
@@ -85,7 +85,7 @@
     t.innerHTML = message;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    toastTimer = setTimeout(() => t.classList.remove('show'), ms);
   }
 
   function shake(node) {
