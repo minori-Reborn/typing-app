@@ -92,15 +92,39 @@
   if ('speechSynthesis' in global) global.speechSynthesis.onvoiceschanged = loadVoices;
   document.addEventListener('click', () => { if (!voice) loadVoices(); }, { once: true });
 
+  // iPhone・iPad（WebKit）か。iPad は Mac の ふりを するので、タッチの 数でも 見る
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  // PC の Chrome は、しゃべっている とちゅうで cancel() して すぐ speak() すると
+  // あとの 声が 出なかったり、よみあげが 止まったまま かたまったり する ことが ある。
+  //  - しゃべっている／まっている ときだけ cancel() して、すこし まってから speak()
+  //  - speak() の まえに resume() で 止まったままを ほどく
+  const SPEAK_AFTER_CANCEL_MS = 80;
+  let speakTimer = null;
   function speak(text) {
     if (!('speechSynthesis' in global)) return;
-    global.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US';
-    u.rate = 0.85;
-    u.pitch = 1.1;
-    if (voice) u.voice = voice;
-    global.speechSynthesis.speak(u);
+    const synth = global.speechSynthesis;
+    clearTimeout(speakTimer);
+    const say = () => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.rate = 0.85;
+      u.pitch = 1.1;
+      if (voice) u.voice = voice;
+      try { synth.resume(); } catch (e) { /* むし */ }
+      synth.speak(u);
+    };
+    if (isIOS()) {
+      // iPhone・iPad は 今までどおり（タップの 中で すぐ 話す）
+      synth.cancel();
+      say();
+    } else if (synth.speaking || synth.pending) {
+      synth.cancel();
+      speakTimer = setTimeout(say, SPEAK_AFTER_CANCEL_MS);
+    } else {
+      say();
+    }
   }
 
   /* ---------- こたえの チェック ---------- */
@@ -206,11 +230,13 @@
   }
 
   // スタートの タップ（キー）の ときに 音の じゅんびを する（iPhone は さいしょの 音を ユーザーの そうさの 中で 出す ひつようが ある）
+  // PC では しない（PC の Chrome は から の よみあげで かたまる ことが ある）
   function unlockAudio() {
     if (!('speechSynthesis' in global)) return;
     if (!voice) loadVoices();
+    if (!isIOS()) return;
     try {
-      const u = new SpeechSynthesisUtterance(' ');
+      const u = new SpeechSynthesisUtterance('a');
       u.volume = 0;
       global.speechSynthesis.speak(u);
     } catch (e) { /* むし */ }
