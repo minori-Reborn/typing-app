@@ -335,24 +335,35 @@
     if (!q) return;
     const jaEl = $('ja-text');
     const target = $('target-text');
-    target.classList.remove('hidden');
 
     if (G.lang === 'ja') {
       G.matcher = Kana.matcher(q.ja);
       jaEl.innerText = q.e || '';
+      target.classList.remove('hidden');
       target.innerText = q.en;
       speak(q.en);
       return;
     }
     jaEl.innerHTML = `${q.e ? q.e + ' ' : ''}${q.ja} <small class="genre">[${UI.esc(Stages.genreLabel(stage(), q.g))}]</small>`;
-    target.innerText = q.en;
-    speak(q.en);
     if (showsSpelling()) {
+      target.classList.remove('hidden');
+      target.innerText = q.en;
       hideTimer = setTimeout(hideSpelling, SHOW_MS);
     } else {
-      // にじいろテスト・カギの テストは スペルを 見せない
-      target.classList.add('hidden');
+      // にじいろテスト・カギの テストは スペルを 見せない。
+      // 新しい スペルが 一しゅんも 見えないように、先に すぐ（ふわっと させずに）かくしてから 文字を 入れかえる
+      hideInstantly(target);
+      target.innerText = q.en;
     }
+    speak(q.en);
+  }
+
+  // .target-word の transition（ふわっと きえる 0.3びょう）を つかわずに、すぐ かくす
+  function hideInstantly(el) {
+    el.style.transition = 'none';
+    el.classList.add('hidden');
+    void el.offsetWidth; // ここで 見た目を きめてから、transition を もとに もどす
+    el.style.transition = '';
   }
 
   function hideSpelling() {
