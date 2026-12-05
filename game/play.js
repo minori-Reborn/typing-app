@@ -5,11 +5,14 @@
  *   kind : 'practice'（れんしゅう）/ 'test'（にじいろテスト・日本語テスト）/ 'key'（カギの テスト）
  *
  *   ◆ えいごの れんしゅう   : 10もん とくごとに ふつうの たからばこ
- *   ◆ にじいろテスト1〜5    : 20もん。はじめての 100てんで にじいろの たからばこ
+ *   ◆ にじいろテスト1〜5    : 20もん。スペルは 出ない（💡ヒントと 🔊は つかえる）。
+ *                            はじめての 100てんで にじいろの たからばこ
  *   ◆ 日本語テスト1〜3      : 33・33・34もん。はじめての 100てんで かみ・め・はだの 色が ふえる
- *   ◆ カギの テスト         : 100もん。スペルは 出ない。1もん 3かいまで まちがえて OK
+ *   ◆ カギの テスト         : 100もん。スペルは 出ない。ヒントは 🔊（もういちど きく）だけ。
+ *                            1もん 3かいまで まちがえて OK（4かいめで こたえを 見せて しっぱい）
  *                            90こ いじょう せいこうで ごうかく → スペシャルコーデ ＋ つぎの ステージ
  *   テストの もんだいは いつも 同じ ことば。出る じゅんばんだけ まいかい シャッフル。
+ *   どれも 1もんめの まえに「よーい、スタート！」を 出す（タップ・スペース・Enter で はじまる）。
  * ========================================================== */
 (function (global) {
   'use strict';
@@ -20,7 +23,16 @@
   const PRACTICE_PER_CHEST = 10;   // れんしゅう 10もんで たからばこ
   const KEY_PASS = 90;             // カギの テストの ごうかくライン
   const KEY_MISS_OK = 3;           // カギの テストで 1もん まちがえて いい 回数
-  const SHOW_MS = 2000;            // えいごの スペルを 見せる 時間
+
+  /* ---------- 時間（ミリびょう。ここを かえると ゲームの はやさが かわる） ---------- */
+  const SHOW_MS = 2000;            // れんしゅうで えいごの スペルを 見せる 時間（うちはじめたら すぐ きえる）
+  const NEXT_MS = 700;             // せいかいの あと、つぎの もんだいまで
+  const NEXT_FAIL_MS = 1400;       // カギの テストで しっぱいした あと、つぎの もんだいまで
+  const FINISH_MS = 800;           // さいごの もんだいの あと、けっかが 出るまで
+  const CHEST_MS = 800;            // れんしゅう 10もめの あと、たからばこが 出るまで
+  const HINT_MS = 2000;            // 💡ヒントを 出しておく 時間
+  const RESCUE_MS = 1500;          // 3かい まちがえた ときに こたえを ちらっと 見せる 時間
+  const RESCUE_MISSES = 3;         // 何かい まちがえたら ちらっと 見せるか（れんしゅう）
 
   const G = {
     stageId: 1,
@@ -36,11 +48,13 @@
     failed: false,      // カギの テストで 4かい まちがえた
     results: [],        // 'perfect' / 'ok' / 'fail'
     finished: false,
+    started: false,     // 「よーい、スタート！」の あとか
     waiting: false,
     score: 0,
     matcher: null
   };
   let hideTimer = null;
+  let readyEl = null;              // 「よーい、スタート！」の がめん
   let hintTimer = null;
   let voice = null;
 
@@ -58,6 +72,8 @@
   function rec() { return Store.stage(G.stageId); }
   function current() { return G.list[G.idx]; }
   const inTest = () => G.kind !== 'practice';
+  // えいごの スペルを 見せるのは「えいごの れんしゅう」だけ（にじいろテスト・カギの テストは 見せない）
+  const showsSpelling = () => G.lang === 'en' && G.kind === 'practice';
   const EIKEN = '<ruby>英<rt>えい</rt></ruby><ruby>検<rt>けん</rt></ruby>';
 
   function modeName(kind = G.kind, lang = G.lang, no = G.testNo) {
@@ -135,9 +151,90 @@
       if (!words.length) words = s.words;
     }
     G.list = shuffle(words);
+    G.started = false;
+    clearTimeout(hideTimer);
     updateModeUI();
-    nextQuestion();
+    clearCard();
+    showReady();
   }
+
+  // スタートの まえは、もんだいを 見せない
+  function clearCard() {
+    $('ja-text').innerText = '';
+    $('target-text').innerText = '';
+    $('target-text').classList.remove('hidden');
+    $('hint-text').innerText = '';
+    G.typed = '';
+    updateInput();
+  }
+
+  /* ---------- よーい、スタート！ ---------- */
+  function readyRule() {
+    if (G.kind === 'key') return `スペルは 出ないよ。🔊 で よく きいてね。<br>1もん 3かいまで まちがえて OK。${KEY_PASS}こ せいこうで ごうかく！`;
+    if (G.kind === 'test' && G.lang === 'en') return 'スペルは 出ないよ。🔊 と 💡ヒントが つかえるよ。<br>まちがい・ヒントなしで 100てんを めざそう！';
+    if (G.kind === 'test') return 'えいごを 見て、日本語を ローマじで うとう。<br>まちがい・ヒントなしで 100てんを めざそう！';
+    if (G.lang === 'en') return `スペルは ${SHOW_MS / 1000}びょう 見えるよ。<br>うちはじめると きえるよ。`;
+    return 'えいごを 見て、日本語を ローマじで うとう。';
+  }
+
+  function showReady() {
+    closeReady();
+    const s = stage();
+    const count = inTest() ? `　${G.list.length}もん` : '';
+    readyEl = UI.el(`
+      <div class="hy-overlay hy-ready" role="dialog" aria-modal="true">
+        <div class="hy-modal">
+          <div class="hy-ready-stage">📚 ${s.title}（${EIKEN}${s.level}）</div>
+          <div class="hy-ready-mode">${modeName()}${count}</div>
+          <div class="hy-ready-title">よーい、スタート！</div>
+          <div class="hy-ready-rule">${readyRule()}</div>
+          <button type="button" class="hy-btn primary hy-ready-go">▶ スタート！</button>
+          <div class="hy-ready-key">スペース か Enter でも はじまるよ</div>
+        </div>
+      </div>`);
+    readyEl.querySelector('.hy-ready-go').addEventListener('click', go);
+    document.body.appendChild(readyEl);
+    requestAnimationFrame(() => readyEl && readyEl.classList.add('open'));
+  }
+
+  function closeReady() {
+    if (!readyEl) return;
+    const el = readyEl;
+    readyEl = null;
+    el.classList.remove('open');
+    setTimeout(() => el.remove(), 250);
+  }
+
+  // スタートの タップ（キー）の ときに 音の じゅんびを する（iPhone は さいしょの 音を ユーザーの そうさの 中で 出す ひつようが ある）
+  function unlockAudio() {
+    if (!('speechSynthesis' in global)) return;
+    if (!voice) loadVoices();
+    try {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      global.speechSynthesis.speak(u);
+    } catch (e) { /* むし */ }
+  }
+
+  function go() {
+    if (!readyEl || G.started) return;
+    unlockAudio();
+    closeReady();
+    G.started = true;
+    nextQuestion(); // ここで 1もんめを よみあげる（タップの 中なので iPhone でも 音が 出る）
+  }
+
+  // ほかの ポップアップ（ガチャなど）が 上に ない ときだけ、スペース・Enter で スタート
+  document.addEventListener('keydown', (e) => {
+    if (!readyEl || !readyEl.classList.contains('open')) return;
+    const top = [...document.querySelectorAll('.hy-overlay.open')].pop();
+    if (top !== readyEl) return;
+    e.stopPropagation();
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      go();
+    }
+  }, true);
 
   function buildGenres() {
     const s = stage();
@@ -250,12 +347,17 @@
     jaEl.innerHTML = `${q.e ? q.e + ' ' : ''}${q.ja} <small class="genre">[${UI.esc(Stages.genreLabel(stage(), q.g))}]</small>`;
     target.innerText = q.en;
     speak(q.en);
-    if (G.kind === 'key') {
-      // カギの テストは スペルを 見せない
-      target.classList.add('hidden');
+    if (showsSpelling()) {
+      hideTimer = setTimeout(hideSpelling, SHOW_MS);
     } else {
-      hideTimer = setTimeout(() => target.classList.add('hidden'), SHOW_MS);
+      // にじいろテスト・カギの テストは スペルを 見せない
+      target.classList.add('hidden');
     }
+  }
+
+  function hideSpelling() {
+    clearTimeout(hideTimer);
+    if (G.lang === 'en') $('target-text').classList.add('hidden');
   }
 
   function showHint() {
@@ -265,7 +367,7 @@
     G.clean = false;
     $('hint-text').innerText = `つぎは → 「 ${c.toUpperCase()} 」 だよ！`;
     clearTimeout(hintTimer);
-    hintTimer = setTimeout(() => { $('hint-text').innerText = ''; }, 2000);
+    hintTimer = setTimeout(() => { $('hint-text').innerText = ''; }, HINT_MS);
   }
 
   // 3かい まちがえたら ちらっと こたえを 見せる
@@ -273,6 +375,13 @@
     const target = $('target-text');
     const hint = $('hint-text');
     hint.innerText = 'ちらっと ちぇっく！';
+    if (G.lang === 'en' && !showsSpelling()) {
+      // にじいろテストは スペルを 見せない。ヒントを すすめる
+      hint.innerText = '🔊 もういちど きく や 💡 ヒントを つかってみよう！';
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => { hint.innerText = ''; }, HINT_MS);
+      return;
+    }
     if (G.lang === 'ja') {
       hint.innerText = `「${current().ja}」 → ${Kana.matcher(current().ja).example()}`;
     } else {
@@ -281,7 +390,7 @@
     setTimeout(() => {
       if (G.lang === 'en' && !G.waiting) target.classList.add('hidden');
       hint.innerText = '';
-    }, 1500);
+    }, RESCUE_MS);
   }
 
   // カギの テストで 4かい まちがえた とき：スペルを 見せて、うってから つぎへ
@@ -296,13 +405,15 @@
   function isModalOpen() { return !!document.querySelector('.hy-overlay.open'); }
 
   function handleKey(key) {
-    if (isModalOpen() || G.waiting || G.finished || !current()) return;
+    if (isModalOpen() || !G.started || G.waiting || G.finished || !current()) return;
     if (key === 'Backspace') {
       G.typed = G.typed.slice(0, -1);
       updateInput();
       return;
     }
     if (key.length !== 1 || !/[a-z\-]/i.test(key)) return;
+    // うちはじめたら、2びょうの とちゅうでも スペルを けす
+    if (showsSpelling() && hideTimer) { hideSpelling(); hideTimer = null; }
 
     const test = G.typed + key.toLowerCase();
     const r = check(test);
@@ -316,7 +427,7 @@
           if (G.missTotal > KEY_MISS_OK) showKeyAnswer();
           updateStatus();
         }
-      } else if (G.miss >= 3) {
+      } else if (G.miss >= RESCUE_MISSES) {
         rescueShow();
         G.miss = 0;
       }
@@ -341,11 +452,11 @@
       if (G.results.length >= G.list.length) {
         G.finished = true;
         updateStatus();
-        setTimeout(finishTest, 800);
+        setTimeout(finishTest, FINISH_MS);
       } else {
         G.idx++;
         updateStatus();
-        setTimeout(nextQuestion, G.failed ? 1400 : 700);
+        setTimeout(nextQuestion, G.failed ? NEXT_FAIL_MS : NEXT_MS);
       }
       return;
     }
@@ -359,12 +470,12 @@
       Store.update((p) => { count = ++Store.stage(G.stageId, p).practice; });
       updateStatus();
       if (count % PRACTICE_PER_CHEST === 0) {
-        setTimeout(() => Gacha.open('normal', { stage: G.stageId, onClose: () => afterModals(nextQuestion) }), 800);
+        setTimeout(() => Gacha.open('normal', { stage: G.stageId, onClose: () => afterModals(nextQuestion) }), CHEST_MS);
         return;
       }
     }
     updateStatus();
-    setTimeout(nextQuestion, 700);
+    setTimeout(nextQuestion, NEXT_MS);
   }
 
   // ポップアップが ぜんぶ とじたら fn を よぶ
@@ -621,6 +732,8 @@
   function switchPlayer() {
     if (global.speechSynthesis) global.speechSynthesis.cancel();
     closeResult();
+    closeReady();
+    G.started = false;
     G.finished = true; // うしろで うごかないように
     global.Screens.showPlayers();
   }
@@ -645,7 +758,9 @@
   global.Play = {
     init, start, restart, goPractice, setLang, quit, exchange, showHint, toggleKeyboard, switchPlayer, onLogin,
     handleKey,
-    speakCurrent() { if (current()) speak(current().en); },
+    // 🔊 もういちど きく（なんかいでも）
+    speakCurrent() { if (G.started && current()) speak(current().en); },
+    go,
     state: () => G,
     answer: answerText,
     KEY_PASS
