@@ -7,6 +7,7 @@
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700,900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <link rel="stylesheet" href="items/items.css">
+  <link rel="stylesheet" href="game/game.css">
   <style>
     :root {
       /* パステルレインボー カラー定義 */
@@ -426,6 +427,11 @@
 <div class="container">
   <h1>🌈 ひよりの English Typing Game 🌈</h1>
 
+  <div class="top-bar">
+    <button class="chip player" id="player-chip" onclick="switchPlayer()">👤 <span id="player-name"></span>（かえる）</button>
+    <button class="hy-gear" id="game-gear" aria-label="おとなの メニュー（ながおし）">⚙️</button>
+  </div>
+
   <div class="mode-select play-select">
     <button class="btn active" id="btn-practice" onclick="setPlayMode('practice')">📝 れんしゅう</button>
     <button class="btn" id="btn-test" onclick="setPlayMode('test')">🏆 てすと（全10もん）</button>
@@ -509,6 +515,10 @@
 <script src="items/effects.js"></script>
 <script src="items/gacha.js"></script>
 <script src="items/closet.js"></script>
+<!-- プレイヤー・あいことば・おとなの メニュー（game/ フォルダ） -->
+<script src="game/ui.js"></script>
+<script src="game/admin.js"></script>
+<script src="game/screens.js"></script>
 <script>
   let currentMode = 'spell';      // spell: えいご おぼえ / roma: ローマじ
   let playMode = 'practice';      // practice: れんしゅう / test: てすと
@@ -797,7 +807,11 @@
   }, { once: true });
 
   // パソコンの キーボード
-  window.addEventListener('keydown', (e) => handleKey(e.key));
+  window.addEventListener('keydown', (e) => {
+    // 名前の 入力らんで 文字を うっている ときは ゲームに わたさない
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    handleKey(e.key);
+  });
 
   // 1もじ 入力されたときの しょり（パソコンの キーボードと がめんの キーボードで きょうつう）
   function handleKey(key) {
@@ -951,12 +965,39 @@
   window.addEventListener('resize', updateKeyboardSpace);
   if (touchQuery.addEventListener) touchQuery.addEventListener('change', applyTouchMode);
 
+  /* ===== プレイヤー ===== */
+  function updatePlayerBar() {
+    const p = Store.current();
+    document.getElementById('player-name').innerText = p ? p.name : '';
+  }
+
+  // とちゅうで プレイヤーを かえる（えらんだ あと、あいことばを 入れる）
+  function switchPlayer() {
+    window.speechSynthesis && window.speechSynthesis.cancel();
+    Screens.showPlayers();
+  }
+
+  Screens.onLogin(() => {
+    updatePlayerBar();
+    initGame();
+  });
+
+  // おとなの メニューで きろくが かわったとき
+  Admin.setOnChange((reason, id) => {
+    // もどした／いまの 人を けした・リセットした ときは「だれが あそぶ？」に もどる
+    if (reason === 'restore' || !Store.current() || (reason === 'reset' && id === Store.currentId())) {
+      Screens.showPlayers();
+    }
+  });
+
   window.onload = () => {
     buildKeyboard();
     applyTouchMode();
     Closet.mountMini(document.getElementById('mini-avatar'));
+    Admin.attachLongPress(document.getElementById('game-gear'));
     loadVoices();
-    initGame();
+    // さいしょに「だれが あそぶ？」
+    Screens.showPlayers();
   };
 </script>
 </body>

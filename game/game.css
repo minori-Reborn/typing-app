@@ -1,0 +1,230 @@
+/* ==========================================================
+ * game/game.css  ―  プレイヤー・あいことば・おとなの メニュー・
+ *                   ステージ・テスト などの 見た目
+ * （ガチャ・きせかえの 見た目は items/items.css）
+ * ========================================================== */
+
+/* ---------- きょうつう ---------- */
+.hy-btn.danger {
+  border-color: #fb7185;
+  color: #e11d48;
+  box-shadow: 0 4px 0 #fecdd3;
+}
+.hy-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.hy-dialog .hy-modal { max-width: 420px; }
+.hy-dialog-body { margin: 6px 0 14px; }
+.hy-dialog-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.hy-confirm-msg { font-size: 17px; line-height: 1.7; }
+.hy-confirm-msg small { color: #7c3aed; font-size: 13px; }
+.hy-dialog { z-index: 1100; }
+
+.hy-shake { animation: hy-shake-x 0.35s ease-in-out; }
+@keyframes hy-shake-x {
+  20% { transform: translateX(-9px); }
+  40% { transform: translateX(9px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
+.hy-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 30px;
+  transform: translate(-50%, 40px);
+  z-index: 4000;
+  background: #fff;
+  color: #6b21a8;
+  border: 3px solid #f9a8d4;
+  border-radius: 30px;
+  padding: 10px 20px;
+  font-weight: 900;
+  font-size: 15px;
+  box-shadow: 0 6px 18px rgba(168, 85, 247, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  max-width: 90vw;
+  text-align: center;
+}
+.hy-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- 4けたの 番号 ---------- */
+.hy-pin-msg { font-size: 15px; line-height: 1.6; margin-bottom: 10px; }
+.hy-pin-msg small { color: #a855f7; }
+.hy-pin-dots { display: flex; justify-content: center; gap: 14px; margin: 8px 0; }
+.hy-pin-dots span {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 3px solid #c084fc; background: #fff;
+}
+.hy-pin-dots span.on { background: #c084fc; }
+.hy-pin-err, .hy-pass-err { min-height: 22px; color: #e11d48; font-size: 15px; }
+.hy-pin-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 280px;
+  margin: 0 auto;
+}
+.hy-pin-pad button {
+  font-family: inherit;
+  font-size: 26px;
+  font-weight: 900;
+  min-height: 58px;
+  border-radius: 16px;
+  border: 3px solid #e9d5ff;
+  background: #fff;
+  color: #6b21a8;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #e9d5ff;
+  touch-action: manipulation;
+}
+.hy-pin-pad button.sub { font-size: 14px; color: #a855f7; }
+.hy-pin-pad button:active { transform: translateY(3px); box-shadow: none; }
+
+/* ---------- 絵の あいことば ---------- */
+.hy-pass-msg { font-size: 16px; line-height: 1.6; }
+.hy-pass-slots { display: flex; justify-content: center; gap: 12px; margin: 12px 0 4px; }
+.hy-pass-slots span {
+  width: 58px; height: 58px; border-radius: 18px;
+  border: 3px dashed #f9a8d4; background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34px;
+}
+.hy-pass-slots span.on { border-style: solid; border-color: #f472b6; background: #fdf2f8; }
+.hy-pass-pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  max-width: 340px;
+  margin: 6px auto 0;
+}
+.hy-pass-pad button {
+  font-size: 36px;
+  min-height: 66px;
+  border-radius: 18px;
+  border: 3px solid #fbcfe8;
+  background: linear-gradient(180deg, #fff, #fdf2f8);
+  cursor: pointer;
+  box-shadow: 0 4px 0 #fbcfe8;
+  touch-action: manipulation;
+}
+.hy-pass-pad button:active { transform: translateY(3px); box-shadow: none; }
+.hy-pass-ok .hy-pass-slots span { border-color: #34d399; background: #ecfdf5; }
+
+/* ---------- 「だれが あそぶ？」 ---------- */
+.hy-screen { z-index: 900; background: linear-gradient(135deg, rgba(255, 227, 236, 0.97), rgba(224, 242, 254, 0.97), rgba(243, 232, 255, 0.97)); }
+.hy-screen-modal { max-width: 720px; }
+.hy-screen-title { font-size: 28px; font-weight: 900; color: #ec4899; margin-bottom: 16px; }
+.hy-player-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+}
+.hy-player-card {
+  font-family: inherit;
+  border-radius: 22px;
+  border: 4px solid #fbcfe8;
+  background: linear-gradient(180deg, #fff, #fdf2f8);
+  padding: 10px 8px 12px;
+  cursor: pointer;
+  color: #6b21a8;
+  box-shadow: 0 6px 14px rgba(236, 72, 153, 0.15);
+  transition: transform 0.15s ease;
+  touch-action: manipulation;
+}
+.hy-player-card:hover { transform: translateY(-3px) scale(1.02); }
+.hy-player-card.add { border-style: dashed; border-color: #c4b5fd; background: #faf5ff; }
+.hy-player-avatar {
+  height: 150px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fce7f3, #ede9fe 60%, #e0f2fe);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+.hy-player-avatar svg { height: 100%; width: auto; }
+.hy-player-plus {
+  height: 150px; display: flex; align-items: center; justify-content: center;
+  font-size: 64px; color: #c084fc;
+}
+.hy-player-name { font-size: 20px; font-weight: 900; margin-top: 8px; color: #db2777; word-break: break-all; }
+.hy-player-sub { font-size: 12px; color: #a855f7; min-height: 16px; }
+.hy-screen-foot { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 18px; }
+
+.hy-name-input {
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 900;
+  padding: 10px 16px;
+  border-radius: 18px;
+  border: 3px solid #f9a8d4;
+  width: 80%;
+  text-align: center;
+  color: #6b21a8;
+  outline: none;
+  margin-top: 8px;
+}
+
+/* ⚙️ ボタン（ながおしで ゲージが たまる） */
+.hy-gear {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3px solid #e9d5ff;
+  background: #fff;
+  font-size: 22px;
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.hy-gear::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(rgba(192, 132, 252, 0.45) var(--hold, 0deg), transparent 0);
+}
+.hy-gear.holding::after { animation: hy-hold 1.2s linear forwards; }
+@property --hold { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes hy-hold { to { --hold: 360deg; } }
+
+/* ---------- おとなの メニュー ---------- */
+.hy-admin .hy-modal { max-width: 640px; text-align: left; }
+.hy-admin .hy-closet-title { text-align: center; }
+.hy-admin-sec { background: #fff; border: 2px solid #f3e8ff; border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; }
+.hy-admin-h { font-weight: 900; color: #7c3aed; margin-bottom: 8px; }
+.hy-admin-row { border-top: 1px dashed #e9d5ff; padding: 10px 0; }
+.hy-admin-row:first-of-type { border-top: none; }
+.hy-admin-name { font-size: 18px; font-weight: 900; color: #db2777; margin-bottom: 6px; }
+.hy-admin-name small { font-size: 12px; color: #a78bfa; margin-left: 8px; }
+.hy-admin-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.hy-admin-note { font-size: 13px; color: #6b21a8; margin-bottom: 8px; }
+.hy-admin-empty { color: #a78bfa; }
+
+/* ---------- ゲームがめんの 上の バー ---------- */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.chip {
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 14px;
+  color: #7c3aed;
+  background: #fff;
+  border: 2px solid #e9d5ff;
+  border-radius: 30px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+.chip.player { color: #db2777; border-color: #fbcfe8; }
+.top-bar .hy-gear { width: 36px; height: 36px; font-size: 17px; border-width: 2px; }
