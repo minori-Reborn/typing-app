@@ -325,3 +325,74 @@
 .hy-show-item { width: 46px; padding: 3px; border-width: 2px; border-radius: 12px; }
 .hy-show-item .hy-item-thumb { height: 34px; }
 .hy-show-none { font-size: 13px; color: #a78bfa; }
+
+/* ==========================================================
+ * スマホの はば（680px いか）
+ *  - iPhone（WebKit）で スクロールすると 絵が 白く 消える ことの たいさく：
+ *    ぼかし（backdrop-filter）と 影（drop-shadow）を はずす
+ *  - きせかえルーム：キャラを 小さくして 上に こてい。アイテム一覧だけ スクロール
+ *  （PC・タブレットの はばでは なにも かわらない）
+ * ========================================================== */
+@media (max-width: 680px) {
+  .hy-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(91, 33, 182, 0.4); }
+  .hy-item-thumb svg { filter: none; }
+  .hy-item-thumb { background: rgba(237, 233, 254, 0.75); }
+
+  .hy-closet .hy-closet-modal {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 24px);
+    height: calc(100dvh - 24px);
+    max-height: none;
+    overflow: hidden;
+    padding: 12px 10px 0;
+  }
+  .hy-closet .hy-closet-title { flex: none; font-size: 19px; margin: 2px 40px 6px; }
+  .hy-closet .hy-closet-body { flex: 1; min-height: 0; flex-direction: column; align-items: stretch; gap: 8px; }
+  .hy-closet .hy-closet-left {
+    flex: none;
+    position: static;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    gap: 6px 8px;
+  }
+  .hy-closet .hy-stage { grid-row: 1 / span 3; width: 116px; height: 150px; border-width: 3px; border-radius: 18px; }
+  .hy-closet .hy-stage::after { width: 80px; height: 10px; bottom: 6px; }
+  .hy-closet .hy-stage-avatar { width: 110px; height: 146px; }
+  .hy-closet .hy-view-toggle .hy-btn, .hy-closet .hy-undress { font-size: 13px; padding: 5px 10px; }
+  .hy-closet .hy-colors { padding: 5px 8px; }
+  .hy-closet .hy-colors-title { font-size: 12px; margin-bottom: 2px; }
+  .hy-closet .hy-color-row { margin: 3px 0; gap: 5px; flex-wrap: nowrap; }
+  .hy-closet .hy-color-name { width: 50px; font-size: 11px; }
+  .hy-closet .hy-swatch { width: 26px; height: 26px; flex: none; }
+  .hy-closet .hy-closet-right {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    border-top: 2px dashed #fbcfe8;
+    padding: 6px 2px 14px;
+  }
+  .hy-closet .hy-count { font-size: 14px; margin-bottom: 2px; }
+}
+
+/* とても せまい スマホ（iPhone SE など 380px いか） */
+@media (max-width: 380px) {
+  .hy-overlay { padding: 6px; }
+  .hy-closet .hy-closet-modal { height: calc(100vh - 12px); height: calc(100dvh - 12px); padding: 10px 6px 0; border-width: 4px; }
+  .hy-closet .hy-closet-title { font-size: 16px; margin: 4px 40px 6px; }
+  .hy-closet .hy-close { width: 32px; height: 32px; top: 6px; right: 6px; }
+  .hy-closet .hy-closet-left { gap: 4px 6px; }
+  .hy-closet .hy-stage { width: 92px; height: 122px; }
+  .hy-closet .hy-stage-avatar { width: 88px; height: 118px; }
+  .hy-closet .hy-view-toggle { gap: 4px; }
+  .hy-closet .hy-view-toggle .hy-btn, .hy-closet .hy-undress { font-size: 12px; padding: 4px 8px; white-space: nowrap; }
+  .hy-closet .hy-colors { padding: 4px 5px; }
+  .hy-closet .hy-color-row { gap: 3px; }
+  .hy-closet .hy-color-name { width: 42px; font-size: 10px; }
+  .hy-closet .hy-swatch { width: 22px; height: 22px; border-width: 2px; }
+  .hy-closet .hy-item-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+}
