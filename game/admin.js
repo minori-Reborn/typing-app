@@ -5,8 +5,13 @@
  *   ・プレイヤーを けす
  *   ・プレイヤーの きろくを リセット
  *   ・プレイヤーの あいことばを リセット（わすれたとき）
- *   ・きろくの バックアップ（typing-backup-日づけ.json）
+ *   ・きろくの バックアップ
+ *       ぜんいん まとめて … typing-backup-日づけ.json（おとなの 番号も 入る）
+ *       1人ずつ         … typing-backup-名前-日づけ.json（おとなの 番号は 入らない）
  *   ・ファイルから きろくを もどす
+ *       ファイルに 入っている プレイヤーだけ もどす（ほかの 子の きろくは そのまま）。
+ *       同じ プレイヤーが いれば「上書きしますか？」、いなければ ついか（6人まで）。
+ *       おとなの 番号は もどさない（いまの 番号の まま）。
  * 子どもは この メニューを ひらけないので、けしたり リセットしたり できない。
  * ========================================================== */
 (function (global) {
@@ -66,19 +71,58 @@
     return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
   }
 
-  function backupFileName() { return `typing-backup-${dateStr()}.json`; }
+  // ファイル名に つかえない もじは「_」に する
+  const safeName = (name) => String(name).replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^\.+/, '') || 'player';
 
-  function downloadBackup() {
-    const blob = new Blob([JSON.stringify(Store.exportData(), null, 2)], { type: 'application/json' });
+  // playerId を わたすと、その人の ぶん だけ
+  function backupFileName(playerId) {
+    const p = playerId ? Store.get(playerId) : null;
+    return p ? `typing-backup-${safeName(p.name)}-${dateStr()}.json` : `typing-backup-${dateStr()}.json`;
+  }
+
+  // playerId なし：ぜんいん まとめて／あり：その人だけ
+  function downloadBackup(playerId) {
+    const data = playerId ? Store.exportPlayer(playerId) : Store.exportData();
+    if (!data) return;
+    const name = backupFileName(playerId);
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = backupFileName();
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    UI.toast(`💾 「${backupFileName()}」を ほぞんしました`);
+    UI.toast(`💾 「${UI.esc(name)}」を ほぞんしました`);
+  }
+
+  // 「ぜんいん まとめて」か「1人ずつ」かを えらんで ほぞん
+  function chooseBackup() {
+    const players = Store.players();
+    if (!players.length) { UI.toast('まだ プレイヤーが いません'); return Promise.resolve(false); }
+    return new Promise((resolve) => {
+      const d = UI.dialog({
+        title: '💾 ファイルに ほぞん',
+        className: 'hy-confirm hy-backup-choose',
+        closable: true,
+        html: `<div class="hy-confirm-msg">どの きろくを ほぞんしますか？</div>
+          <div class="hy-backup-list">
+            <button type="button" class="hy-btn primary" data-all>👪 ぜんいん まとめて</button>
+            <div class="hy-admin-note">1人ずつ：</div>
+            ${players.map((p) => `<button type="button" class="hy-btn small" data-id="${p.id}">👤 ${UI.esc(p.name)} だけ</button>`).join('')}
+          </div>`,
+        onClose: (v) => resolve(!!v)
+      });
+      d.body.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.all !== undefined) downloadBackup();
+        else if (b.dataset.id) downloadBackup(b.dataset.id);
+        else return;
+        d.close(true);
+      });
+    });
   }
 
   function pickFile() {
@@ -91,23 +135,48 @@
     });
   }
 
+  // ファイルに 入っている プレイヤーだけ もどす（ほかの 子の きろくは そのまま）
   async function restoreFromFile(file) {
     let obj = null;
     try { obj = JSON.parse(await file.text()); } catch (e) { obj = null; }
-    const data = obj && (obj.app === 'hiyori-typing' ? obj.data : obj);
-    if (!data || !Array.isArray(data.players)) {
+    const backup = Store.readBackup(obj);
+    if (!backup || !backup.players.length) {
       await UI.alert('この ファイルは つかえません。<br>バックアップの ファイル（typing-backup-…json）を えらんでください。');
       return false;
     }
-    const names = data.players.map((p) => UI.esc(p.name)).join('、') || '（なし）';
+    const names = backup.players.map((p) => UI.esc(p.name)).join('、');
     const ok = await UI.confirm(
-      `<b>いまの きろくは 上書きされます。</b><br>ほんとうに もどしますか？<br><small>ファイルの プレイヤー：${names}</small>`,
-      { okLabel: 'もどす', danger: true });
+      `この ファイルの プレイヤーを もどします。<br><b>${names}</b><br><small>ファイルに いない 子の きろくは そのままです</small>`,
+      { okLabel: 'もどす' });
     if (!ok) return false;
-    Store.importData(obj);
-    await UI.alert('きろくを もどしました！');
-    onChange('restore');
-    return true;
+
+    const done = { replaced: [], added: [], skipped: [], full: [] };
+    for (const p of backup.players) {
+      const same = Store.matchPlayer(p);
+      const name = UI.esc(p.name);
+      if (same) {
+        const yes = await UI.confirm(
+          `<b>${UI.esc(same.name)}</b> は もう います。<br>ファイルの きろくで <b>上書き</b>しますか？<br><small>いまの ${UI.esc(same.name)} の きろくは なくなります</small>`,
+          { okLabel: '上書きする', cancelLabel: 'しない', danger: true });
+        if (!yes) { done.skipped.push(name); continue; }
+        Store.restorePlayer(p, same.id);
+        done.replaced.push(name);
+      } else if (Store.restorePlayer(p) === 'full') {
+        done.full.push(name);
+      } else {
+        done.added.push(name);
+      }
+    }
+
+    const lines = [];
+    if (done.replaced.length) lines.push(`✅ 上書き：${done.replaced.join('、')}`);
+    if (done.added.length) lines.push(`🆕 ついか：${done.added.join('、')}`);
+    if (done.skipped.length) lines.push(`⏭ そのまま：${done.skipped.join('、')}`);
+    if (done.full.length) lines.push(`⚠️ ${Store.MAX_PLAYERS}人を こえるので ついか できません：${done.full.join('、')}<br><small>だれかを けしてから、もういちど もどしてください</small>`);
+    const changed = done.replaced.length + done.added.length;
+    await UI.alert(lines.join('<br>'), { title: changed ? 'きろくを もどしました！' : 'もどしませんでした' });
+    if (changed) onChange('restore');
+    return changed > 0;
   }
 
   /* ---------- おとなの メニュー ---------- */
@@ -135,7 +204,7 @@
         </div>
         <div class="hy-admin-sec">
           <div class="hy-admin-h">💾 きろくの バックアップ</div>
-          <div class="hy-admin-note">ぜんぶの プレイヤーの きろくを ファイルに ほぞんします。</div>
+          <div class="hy-admin-note">「ぜんいん まとめて」か「1人ずつ」を えらんで ほぞんします。<br>もどすときは、ファイルに 入っている プレイヤーだけ もどります。</div>
           <div class="hy-admin-btns">
             <button type="button" class="hy-btn small primary" data-act="backup">💾 ファイルに ほぞん</button>
             <button type="button" class="hy-btn small" data-act="restore">📂 ファイルから もどす</button>
@@ -176,7 +245,7 @@
           }
           break;
         case 'backup':
-          downloadBackup();
+          await chooseBackup();
           break;
         case 'restore': {
           const file = await pickFile();
@@ -222,6 +291,7 @@
     attachLongPress,
     requirePin,
     downloadBackup,
+    chooseBackup,
     restoreFromFile,
     backupFileName,
     askBackupAfterKey,
