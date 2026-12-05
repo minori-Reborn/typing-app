@@ -28,10 +28,11 @@
               <button type="button" class="hy-btn small" data-view="back">🔄 うしろ</button>
             </div>
             <button type="button" class="hy-btn small ghost hy-undress">ぜんぶ ぬぐ</button>
+            <div class="hy-colors"></div>
           </div>
           <div class="hy-closet-right">
             <div class="hy-count"></div>
-            <div class="hy-item-grid"></div>
+            <div class="hy-item-grid-wrap"></div>
           </div>
         </div>
       </div>`;
@@ -44,11 +45,16 @@
     overlay.querySelector('.hy-undress').addEventListener('click', () => global.Wardrobe.unequipAll());
 
     // アイテムを タップ → その場で きがえ
-    overlay.querySelector('.hy-item-grid').addEventListener('click', (e) => {
+    overlay.querySelector('.hy-item-grid-wrap').addEventListener('click', (e) => {
       const card = e.target.closest('.hy-item-card');
-      if (!card || card.classList.contains('locked')) return;
+      if (!card) return;
       const id = card.dataset.id;
       const item = global.ItemData.byId(id);
+      // もっていない アイテムは、もらいかたを おしえる
+      if (card.classList.contains('locked')) {
+        if (item && global.UI) global.UI.toast('🔒 ' + global.ItemData.howToGet(item), 3500);
+        return;
+      }
       global.Wardrobe.toggle(id);
       // せなかのアイテムを着たら、うしろ姿で見せてあげる
       if (item && item.slot === 'back' && global.Wardrobe.isEquipped(id)) view = 'back';
@@ -56,40 +62,92 @@
       renderStage();
     });
 
+    // キャラの 色を えらぶ
+    overlay.querySelector('.hy-colors').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-part]');
+      if (!b) return;
+      const opt = global.ItemData.colorOption(b.dataset.part, b.dataset.color);
+      if (b.classList.contains('locked')) {
+        const t = global.ItemData.COLOR_PARTS[opt.part].test;
+        if (global.UI) global.UI.toast(`🔒 ステージ${opt.stage}の 日本語テスト${t}で 100てんを とると つかえるよ`, 3500);
+        return;
+      }
+      global.Wardrobe.setColor(b.dataset.part, b.dataset.color);
+    });
+
     global.Wardrobe.subscribe(() => { if (overlay.classList.contains('open')) refresh(); });
   }
 
   function renderStage() {
     overlay.querySelector('.hy-stage-avatar').innerHTML =
-      global.AvatarRenderer.render(global.Wardrobe.getEquipped(), view);
+      global.AvatarRenderer.render(global.Wardrobe.getEquipped(), view, { colors: global.Wardrobe.getColors() });
     overlay.querySelectorAll('[data-view]').forEach((b) =>
       b.classList.toggle('active', b.dataset.view === view));
   }
 
-  function renderGrid() {
-    const owned = global.Wardrobe.getOwned();
-    const sorted = ITEMS.slice().sort((a, b) => a.rarity - b.rarity);
-    overlay.querySelector('.hy-count').innerHTML =
-      `🎀 あつめた アイテム： <b>${owned.length}</b> / ${ITEMS.length}`;
-    overlay.querySelector('.hy-item-grid').innerHTML = sorted.map((item) => {
-      const has = owned.includes(item.id);
-      const on = global.Wardrobe.isEquipped(item.id);
-      const r = RARITY[item.rarity];
-      return `
+  function cardHtml(item, owned) {
+    const has = owned.includes(item.id);
+    const on = global.Wardrobe.isEquipped(item.id);
+    const r = RARITY[item.rarity];
+    const colors = global.Wardrobe.getColors();
+    const mark = item.event ? '🎉' : `ステージ${item.stage}`;
+    return `
         <button type="button" class="hy-item-card r${item.rarity} ${has ? '' : 'locked'} ${on ? 'equipped' : ''}"
-          data-id="${item.id}" ${has ? '' : 'disabled'} title="${has ? item.name : 'まだ もっていないよ'}">
+          data-id="${item.id}" title="${has ? item.name : 'まだ もっていないよ（タップで もらいかた）'}">
           ${on ? '<span class="hy-badge">きてる</span>' : ''}
           ${has ? '' : '<span class="hy-lock">🔒</span>'}
-          <div class="hy-item-thumb">${global.AvatarRenderer.renderItem(item)}</div>
+          <div class="hy-item-thumb">${global.AvatarRenderer.renderItem(item, { colors })}</div>
           <div class="hy-item-stars">${r.stars}</div>
           <div class="hy-item-name">${has ? item.name : '？？？'}</div>
           <div class="hy-item-slot">${SLOTS[item.slot]}</div>
+          <span class="hy-stage-mark">${mark}</span>
         </button>`;
+  }
+
+  // ステージごとに まとめて ならべる（イベントの アイテムは さいごに）
+  function groups() {
+    const stages = [...new Set(ITEMS.filter((it) => !it.event).map((it) => it.stage))].sort((a, b) => a - b);
+    const list = stages.map((st) => ({ title: `ステージ${st}`, items: global.ItemData.itemsOf(st) }));
+    const ev = ITEMS.filter((it) => it.event);
+    if (ev.length) list.push({ title: '🎉 イベント', items: ev });
+    return list;
+  }
+
+  function renderGrid() {
+    const owned = global.Wardrobe.getOwned();
+    const total = ITEMS.length;
+    const have = ITEMS.filter((it) => owned.includes(it.id)).length;
+    overlay.querySelector('.hy-count').innerHTML =
+      `🎀 あつめた アイテム： <b>${have}</b> / ${total}　<span class="hy-shards">✨ かけら ${global.Wardrobe.getShards()}こ</span>`;
+    overlay.querySelector('.hy-item-grid-wrap').innerHTML = groups().map((g) => {
+      const n = g.items.filter((it) => owned.includes(it.id)).length;
+      const sorted = g.items.slice().sort((a, b) => a.rarity - b.rarity);
+      return `<div class="hy-group-title">${g.title} <small>${n} / ${g.items.length}</small></div>
+        <div class="hy-item-grid">${sorted.map((it) => cardHtml(it, owned)).join('')}</div>`;
     }).join('');
+  }
+
+  // かみ・め・はだの 色
+  function renderColors() {
+    const { COLOR_PARTS, COLOR_OPTIONS } = global.ItemData;
+    const cur = global.Wardrobe.getColors();
+    const unlocked = global.Wardrobe.getUnlockedColors();
+    const key = { hair: 'hair', eye: 'eye', skin: 'skin' };
+    overlay.querySelector('.hy-colors').innerHTML = '<div class="hy-colors-title">🎨 キャラの 色</div>' +
+      Object.entries(COLOR_PARTS).map(([part, info]) => {
+        const opts = COLOR_OPTIONS.filter((o) => o.part === part);
+        return `<div class="hy-color-row"><span class="hy-color-name">${info.name}</span>${opts.map((o) => {
+          const open = o.id === 'default' || unlocked.includes(o.id);
+          const on = (cur[part] || 'default') === o.id;
+          return `<button type="button" class="hy-swatch ${open ? '' : 'locked'} ${on ? 'on' : ''}" data-part="${part}" data-color="${o.id}"
+            title="${open ? o.name : 'まだ つかえないよ'}" style="--c:${o.c[key[part]]}">${open ? '' : '🔒'}</button>`;
+        }).join('')}</div>`;
+      }).join('');
   }
 
   function refresh() {
     renderStage();
+    renderColors();
     renderGrid();
   }
 
@@ -116,7 +174,7 @@
   /* ---------- タイピング画面の 小さいアバター ---------- */
   function mountMini(container) {
     const draw = () => {
-      container.innerHTML = global.AvatarRenderer.render(global.Wardrobe.getEquipped(), 'front', { className: 'hy-mini-svg' });
+      container.innerHTML = global.AvatarRenderer.render(global.Wardrobe.getEquipped(), 'front', { className: 'hy-mini-svg', colors: global.Wardrobe.getColors() });
     };
     draw();
     global.Wardrobe.subscribe(draw);

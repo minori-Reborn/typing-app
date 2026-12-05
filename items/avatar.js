@@ -5,6 +5,7 @@
  * <svg>…</svg> の文字列を返します。
  *   equipped : { slot: itemId } 今きているもの
  *   view     : 'front'（まえ）/ 'back'（うしろ）
+ *   options.colors : { hair, eye, skin } キャラの 色（items/data.js の COLOR_OPTIONS の id）
  *
  * からだのパーツ（BASE）とアイテムのSVGを、下のレイヤー順で
  * 重ねていきます。アイテムは data.js で「どのレイヤーに描くか」を
@@ -13,8 +14,18 @@
 (function (global) {
   'use strict';
 
-  const C = global.ItemData.COLORS;
+  // 色は {{hair}} のような しるしで 書いておき、描くときに キャラの 色に おきかえる
+  // （かみ・め・はだの 色を キャラごとに かえられるように するため）
+  const C = {
+    skin: '{{skin}}', skinLine: '{{skinLine}}', hair: '{{hair}}', hairDark: '{{hairDark}}',
+    hairLight: '{{hairLight}}', eye: '{{eye}}', eyeLight: '{{eyeLight}}', cheek: '{{cheek}}'
+  };
   let uidCounter = 0;
+
+  function fill(svg, uid, colors) {
+    const pal = global.ItemData.palette(colors);
+    return svg.replace(/\{\{(\w+)\}\}/g, (m, key) => (key === 'uid' ? uid : (pal[key] || m)));
+  }
 
   /* ---------- レイヤーの重ねる順番（下 → 上） ---------- */
   const LAYER_ORDER = {
@@ -53,7 +64,7 @@
       <ellipse cx="128" cy="110" rx="7.5" ry="4.5" fill="${C.cheek}" opacity="0.55"/>
       ${[82, 118].map((x) => `
         <ellipse cx="${x}" cy="98" rx="7" ry="9" fill="${C.eye}"/>
-        <ellipse cx="${x}" cy="101" rx="5" ry="5.5" fill="#8b5fa6" opacity="0.6"/>
+        <ellipse cx="${x}" cy="101" rx="5" ry="5.5" fill="${C.eyeLight}" opacity="0.6"/>
         <circle cx="${x + 2.5}" cy="94.5" r="2.8" fill="#ffffff"/>
         <circle cx="${x - 2}" cy="102" r="1.3" fill="#ffffff"/>`).join('')}
       <path d="M73,92 Q77,87.5 83,88 M74,90 L71,88" fill="none" stroke="${C.eye}" stroke-width="2" stroke-linecap="round"/>
@@ -129,7 +140,7 @@
       return layers[name] || '';
     }).join('');
     const cls = options.className ? ` class="${options.className}"` : '';
-    return `<svg${cls} viewBox="0 0 200 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="アバター">${body.replace(/\{\{uid\}\}/g, uid)}</svg>`;
+    return `<svg${cls} viewBox="0 0 200 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="アバター">${fill(body, uid, options.colors)}</svg>`;
   }
 
   // アイテム1つだけを描く（一覧カード・ガチャの結果用）
@@ -141,7 +152,7 @@
     const body = order.map((n) => parts[n] || '').join('');
     const [x, y, w, h] = item.box;
     const cls = options.className ? ` class="${options.className}"` : '';
-    return `<svg${cls} viewBox="${x} ${y} ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${item.name}">${body.replace(/\{\{uid\}\}/g, uid)}</svg>`;
+    return `<svg${cls} viewBox="${x} ${y} ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${item.name}">${fill(body, uid, options.colors)}</svg>`;
   }
 
   global.AvatarRenderer = { render, renderItem, LAYER_ORDER };

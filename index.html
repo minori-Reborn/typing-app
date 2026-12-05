@@ -7,6 +7,7 @@
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700,900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <link rel="stylesheet" href="items/items.css">
+  <link rel="stylesheet" href="game/game.css">
   <style>
     :root {
       /* パステルレインボー カラー定義 */
@@ -426,30 +427,28 @@
 <div class="container">
   <h1>🌈 ひよりの English Typing Game 🌈</h1>
 
+  <div class="top-bar">
+    <button class="chip player" id="player-chip" onclick="Play.switchPlayer()">👤 <span id="player-name"></span>（かえる）</button>
+    <button class="chip stage" id="stage-chip" onclick="StageSelect.open()">📚 <span id="stage-name"></span></button>
+    <button class="chip" id="showcase-chip" onclick="Showcase.open()">👀 みんなのコーデ</button>
+    <button class="hy-gear" id="game-gear" aria-label="おとなの メニュー（ながおし）">⚙️</button>
+  </div>
+
   <div class="mode-select play-select">
-    <button class="btn active" id="btn-practice" onclick="setPlayMode('practice')">📝 れんしゅう</button>
-    <button class="btn" id="btn-test" onclick="setPlayMode('test')">🏆 てすと（全10もん）</button>
+    <button class="btn active" id="btn-practice" onclick="Play.goPractice()">📝 れんしゅう</button>
+    <button class="btn" id="btn-test" onclick="StageSelect.open()">🏆 テスト・🔑カギ</button>
   </div>
 
-  <div class="mode-select">
-    <button class="btn active" id="btn-spell" onclick="setMode('spell')">🧠 えいご おぼえ</button>
-    <button class="btn" id="btn-roma" onclick="setMode('roma')">✏️ ローマじ</button>
+  <div class="mode-select" id="lang-select">
+    <button class="btn active" id="btn-en" onclick="Play.setLang('en')">🧠 えいごを うつ</button>
+    <button class="btn" id="btn-ja" onclick="Play.setLang('ja')">✏️ 日本語を うつ</button>
   </div>
 
-  <div class="controls">
+  <div class="controls" id="genre-row">
     <div>
       🏷️ じゃんる:
-      <select id="category-filter" onchange="initGame()">
+      <select id="category-filter" onchange="Play.restart()">
         <option value="all">★ ぜんぶ ★</option>
-        <option value="どうぶつ">どうぶつ</option>
-        <option value="いろ">いろ</option>
-        <option value="たべもの">たべもの</option>
-        <option value="がっこう">がっこう</option>
-        <option value="ばしょ">ばしょ</option>
-        <option value="のりもの">のりもの</option>
-        <option value="すぽーつ">すぽーつ</option>
-        <option value="きるもの">きるもの</option>
-        <option value="にちじょう">にちじょう</option>
       </select>
     </div>
   </div>
@@ -460,12 +459,13 @@
       <button class="mini-label" onclick="Closet.open()">👗 きせかえ</button>
     </div>
     <div class="status-text">
-      <div class="score-board">
+      <div class="score-board" id="score-label">
         ⭐ すこあ: <span id="score">0</span> てん
       </div>
       <div class="progress" id="progress"></div>
       <div class="progress-dots" id="progress-dots"></div>
       <div class="next-gacha" id="next-gacha"></div>
+      <button class="chip shard" id="shard-chip" onclick="Play.exchange()" title="3こで アイテムと こうかん">✨ かけら <b id="shard-count">0</b>こ</button>
     </div>
   </div>
 
@@ -474,10 +474,11 @@
     <div class="target-word" id="target-text">apple</div>
     <div class="hint-msg" id="hint-text"></div>
     <div class="action-btns">
-      <button class="icon-btn" onclick="speakCurrentWord()">🔊 おと</button>
-      <button class="icon-btn" onclick="showHint()">💡 つぎの１もじ</button>
-      <button class="icon-btn reset-btn" onclick="initGame()">🔄 りせっと</button>
-      <button class="icon-btn kb-toggle" id="kb-toggle" onclick="toggleKeyboard()">⌨️ キーボードを しまう</button>
+      <button class="icon-btn" onclick="Play.speakCurrent()">🔊 おと</button>
+      <button class="icon-btn" id="hint-btn" onclick="Play.showHint()">💡 つぎの１もじ</button>
+      <button class="icon-btn reset-btn" id="reset-btn" onclick="Play.restart()">🔄 りせっと</button>
+      <button class="icon-btn reset-btn" id="quit-btn" onclick="Play.quit()" style="display:none">🚪 テストを やめる</button>
+      <button class="icon-btn kb-toggle" id="kb-toggle" onclick="Play.toggleKeyboard()">⌨️ キーボードを しまう</button>
     </div>
   </div>
 
@@ -487,21 +488,20 @@
 <!-- がめんの キーボード（タッチたんまつ だけ 出る） -->
 <div class="vkb" id="vkb" aria-label="キーボード"></div>
 
-<!-- てすとの けっか -->
+<!-- テストの けっか -->
 <div class="hy-overlay" id="result-overlay" role="dialog" aria-modal="true">
   <div class="hy-modal">
-    <div class="hy-closet-title" id="result-title">🏆 てすと おわり！ 🏆</div>
-    <div class="result-score"><span id="result-score">0</span><small> てん</small></div>
+    <div class="hy-closet-title" id="result-title"></div>
+    <div class="result-score" id="result-score"></div>
     <div class="result-msg" id="result-msg"></div>
-    <div class="result-actions">
-      <button class="hy-btn primary" id="result-gacha" onclick="openRainbowGacha()">🌈 にじいろガチャを ひく！</button>
-      <button class="hy-btn" onclick="closeResult(); initGame();">🔁 もういちど てすと</button>
-      <button class="hy-btn" onclick="closeResult(); setPlayMode('practice');">📝 れんしゅうに もどる</button>
-    </div>
+    <div class="result-actions" id="result-actions"></div>
   </div>
 </div>
 
-<script src="words.js"></script>
+<!-- ことば（words/ フォルダ） -->
+<script src="words/stages.js"></script>
+<script src="words/stage1.js"></script>
+<script src="words/stage2.js"></script>
 <!-- アイテム・きせかえ まわり（items/ フォルダ） -->
 <script src="items/data.js"></script>
 <script src="items/avatar.js"></script>
@@ -509,454 +509,29 @@
 <script src="items/effects.js"></script>
 <script src="items/gacha.js"></script>
 <script src="items/closet.js"></script>
+<!-- ゲーム（game/ フォルダ） -->
+<script src="game/ui.js"></script>
+<script src="game/kana.js"></script>
+<script src="game/admin.js"></script>
+<script src="game/screens.js"></script>
+<script src="game/stagesel.js"></script>
+<script src="game/showcase.js"></script>
+<script src="game/play.js"></script>
 <script>
-  let currentMode = 'spell';      // spell: えいご おぼえ / roma: ローマじ
-  let playMode = 'practice';      // practice: れんしゅう / test: てすと
-  const TEST_TOTAL = 10;          // てすとの もんだい数
-  let questionNo = 0;             // てすとで いま何もんめ（0から）
-  let questionClean = true;       // まちがい・ヒントなしで とけたか
-  let testResults = [];           // てすとの 1もんごとの けっか
-  let testFinished = false;
-  let waitingNext = false;        // せいかい後、つぎの もんだいを まっている間
-  let rainbowGachaUsed = false;
-  let currentWordIndex = 0;
-  let filteredList = [];
-  let typedText = "";
-  let score = 0;
-  let targetAnswer = "";
-  let hideTimer = null;
-  let hintTimer = null;
-  let missCount = 0;
-  let samanthaVoice = null;
+  Screens.onLogin(() => Play.onLogin());
 
-  const ROMA_VARIANTS = {
-    'si': ['shi'], 'shi': ['si'],
-    'zi': ['ji'], 'ji': ['zi'],
-    'ti': ['chi'], 'chi': ['ti'],
-    'tu': ['tsu'], 'tsu': ['tu'],
-    'hu': ['fu'], 'fu': ['hu'],
-    'sy': ['sh'], 'sh': ['sy'],
-    'ty': ['ch'], 'ch': ['ty'],
-    'jy': ['j'], 'j': ['jy']
-  };
-
-  function loadVoices() {
-    if (!('speechSynthesis' in window)) return;
-    const voices = window.speechSynthesis.getVoices();
-    samanthaVoice = voices.find(v => v.name.includes('Samantha')) ||
-                   voices.find(v => v.name.includes('Karen') || v.name.includes('Victoria') || (v.lang.startsWith('en') && v.name.includes('Natural')));
-  }
-
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.onvoiceschanged = loadVoices;
-  }
-
-  function shuffle(list) {
-    const a = [...list];
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
+  // おとなの メニューで きろくが かわったとき
+  Admin.setOnChange((reason, id) => {
+    // もどした／いまの 人を けした・リセットした ときは「だれが あそぶ？」に もどる
+    if (reason === 'restore' || !Store.current() || (reason === 'reset' && id === Store.currentId())) {
+      Play.switchPlayer();
     }
-    return a;
-  }
-
-  function initGame() {
-    score = 0;
-    currentWordIndex = 0;
-    questionNo = 0;
-    testResults = [];
-    testFinished = false;
-    waitingNext = false;
-    rainbowGachaUsed = false;
-
-    const selectedCat = document.getElementById('category-filter').value;
-    if (selectedCat === 'all') {
-      filteredList = [...wordList];
-    } else {
-      filteredList = wordList.filter(w => w.category === selectedCat);
-    }
-
-    filteredList = shuffle(filteredList);
-
-    // てすとは 10もん。ことばが 10こより すくない じゃんるは くりかえして 10もんにする
-    if (playMode === 'test' && filteredList.length > 0) {
-      let list = [...filteredList];
-      while (list.length < TEST_TOTAL) list = list.concat(shuffle(filteredList));
-      filteredList = list.slice(0, TEST_TOTAL);
-    }
-
-    updateStatus();
-    nextQuestion();
-  }
-
-  function setPlayMode(mode) {
-    playMode = mode;
-    document.getElementById('btn-practice').classList.toggle('active', mode === 'practice');
-    document.getElementById('btn-test').classList.toggle('active', mode === 'test');
-    initGame();
-  }
-
-  // すこあ・てすとの すすみぐあい・つぎのガチャまでを 表示
-  function updateStatus() {
-    document.getElementById('score').innerText = score;
-    const progressEl = document.getElementById('progress');
-    const dotsEl = document.getElementById('progress-dots');
-    const gachaEl = document.getElementById('next-gacha');
-
-    if (playMode === 'test') {
-      const no = Math.min(questionNo + 1, TEST_TOTAL);
-      progressEl.innerText = testFinished ? 'てすと おわり！' : `📝 もんだい ${no} / ${TEST_TOTAL}`;
-      let dots = '';
-      for (let i = 0; i < TEST_TOTAL; i++) {
-        const cls = testResults[i] || (i === questionNo && !testFinished ? 'now' : '');
-        dots += `<span class="${cls}"></span>`;
-      }
-      dotsEl.innerHTML = dots;
-      gachaEl.innerText = 'まちがい・ヒントなしで 10てん（あると 5てん）。100てんで にじいろガチャ🌈';
-    } else {
-      progressEl.innerText = '';
-      dotsEl.innerHTML = '';
-      gachaEl.innerText = `🎁 つぎの ガチャまで あと ${100 - (score % 100)} てん`;
-    }
-  }
-
-  function setMode(mode) {
-    currentMode = mode;
-    document.getElementById('btn-spell').classList.toggle('active', mode === 'spell');
-    document.getElementById('btn-roma').classList.toggle('active', mode === 'roma');
-    initGame();
-  }
-
-  function nextQuestion() {
-    typedText = "";
-    missCount = 0;
-    questionClean = true;
-    waitingNext = false;
-    updateStatus();
-    document.getElementById('hint-text').innerText = "";
-    updateInputDisplay();
-
-    if (hideTimer) {
-      clearTimeout(hideTimer);
-      hideTimer = null;
-    }
-
-    if (filteredList.length === 0) return;
-
-    const q = filteredList[currentWordIndex];
-    const targetEl = document.getElementById('target-text');
-    
-    targetEl.classList.remove('hidden');
-
-    if (currentMode === 'spell') {
-      document.getElementById('ja-text').innerText = `${q.ja} [${q.category}]`;
-      targetAnswer = q.en.toLowerCase();
-      targetEl.innerText = q.en;
-      speak(q.en);
-
-      hideTimer = setTimeout(() => {
-        targetEl.classList.add('hidden');
-      }, 2000);
-
-    } else {
-      document.getElementById('ja-text').innerText = "";
-      targetAnswer = q.roma.toLowerCase();
-      targetEl.innerText = q.en;
-      speak(q.en);
-    }
-  }
-
-  function showHint() {
-    const nextChar = targetAnswer[typedText.length];
-    if (nextChar) {
-      questionClean = false;
-      const hintEl = document.getElementById('hint-text');
-      hintEl.innerText = `つぎは → 「 ${nextChar.toUpperCase()} 」 だよ！`;
-      
-      clearTimeout(hintTimer);
-      hintTimer = setTimeout(() => {
-        hintEl.innerText = "";
-      }, 2000);
-    }
-  }
-
-  function rescueShow() {
-    const targetEl = document.getElementById('target-text');
-    const hintEl = document.getElementById('hint-text');
-    hintEl.innerText = "ちらっと ちぇっく！";
-    targetEl.classList.remove('hidden');
-
-    setTimeout(() => {
-      if (currentMode === 'spell') {
-        targetEl.classList.add('hidden');
-      }
-      hintEl.innerText = "";
-    }, 1500);
-  }
-
-  function fireConfetti() {
-    Effects.small();
-  }
-
-  /* ---------- てすとの おわり ---------- */
-  function finishTest() {
-    const perfect = score === TEST_TOTAL * 10;
-    document.getElementById('result-score').innerText = score;
-    document.getElementById('result-title').innerText = perfect ? '👑 100てん まんてん！ 👑' : '🏆 てすと おわり！ 🏆';
-    let msg;
-    if (perfect) msg = 'ぜんもん パーフェクト！ すごすぎる〜！✨<br>にじいろガチャで ★3 ウルトラレアが もらえるよ！';
-    else if (score >= 80) msg = 'すごい！ あと すこしで まんてん！<br>まちがい・ヒントなしで 100てんを めざそう！';
-    else if (score >= 60) msg = 'よく がんばったね！ 💪<br>もういちど ちょうせんしてみよう！';
-    else msg = 'さいごまで できて えらい！ 🌱<br>「れんしゅう」で とっくんしてみよう！';
-    document.getElementById('result-msg').innerHTML = msg;
-    document.getElementById('result-gacha').style.display = perfect && !rainbowGachaUsed ? '' : 'none';
-    document.getElementById('result-overlay').classList.add('open');
-    speak(perfect ? "Perfect! Amazing!" : "Good job!");
-    Effects.celebrate({ rainbow: perfect });
-  }
-
-  function closeResult() {
-    document.getElementById('result-overlay').classList.remove('open');
-  }
-
-  function openRainbowGacha() {
-    rainbowGachaUsed = true;
-    closeResult();
-    Gacha.open('rainbow', {
-      onClose: () => {
-        // ガチャを とじたら、けっか画面に もどる（きせかえルームを ひらいたときは そのあと）
-        afterModals(finishTest);
-      }
-    });
-  }
-
-  // ポップアップが ぜんぶ とじたら fn を よぶ
-  function afterModals(fn) {
-    const check = () => (isModalOpen() ? setTimeout(check, 300) : fn());
-    setTimeout(check, 300);
-  }
-
-  function isModalOpen() {
-    return !!document.querySelector('.hy-overlay.open');
-  }
-
-  function speak(text) {
-    if (!('speechSynthesis' in window)) return;
-    
-    window.speechSynthesis.cancel();
-    
-    const uttr = new SpeechSynthesisUtterance(text);
-    uttr.lang = 'en-US';
-    uttr.rate = 0.85; 
-    uttr.pitch = 1.1;
-
-    if (samanthaVoice) {
-      uttr.voice = samanthaVoice;
-    }
-
-    window.speechSynthesis.speak(uttr);
-  }
-
-  function speakCurrentWord() {
-    if (filteredList.length === 0) return;
-    const q = filteredList[currentWordIndex];
-    speak(q.en);
-  }
-
-  function updateInputDisplay() {
-    document.getElementById('input-text').innerText = typedText || "＿";
-  }
-
-  function shakeInput() {
-    const el = document.getElementById('input-text');
-    el.classList.add('shake');
-    setTimeout(() => el.classList.remove('shake'), 300);
-  }
-
-  function isValidPrefix(input, target) {
-    if (target.startsWith(input)) return true;
-
-    if (currentMode === 'roma') {
-      let normInput = input;
-      let normTarget = target;
-      for (const [key, valList] of Object.entries(ROMA_VARIANTS)) {
-        valList.forEach(v => {
-          normInput = normInput.replace(v, key);
-          normTarget = normTarget.replace(v, key);
-        });
-      }
-      if (normTarget.startsWith(normInput)) return true;
-    }
-    return false;
-  }
-
-  document.addEventListener('click', () => {
-    if (!samanthaVoice) {
-      loadVoices();
-    }
-  }, { once: true });
-
-  // パソコンの キーボード
-  window.addEventListener('keydown', (e) => handleKey(e.key));
-
-  // 1もじ 入力されたときの しょり（パソコンの キーボードと がめんの キーボードで きょうつう）
-  function handleKey(key) {
-    // ガチャ・きせかえ・けっか画面が でているときや、つぎの もんだいを まっているときは うけつけない
-    if (isModalOpen() || waitingNext || testFinished) return;
-
-    const e = { key };
-    if (e.key === 'Backspace') {
-      typedText = typedText.slice(0, -1);
-      updateInputDisplay();
-      return;
-    }
-
-    if (e.key.length === 1 && e.key.match(/[a-z\-]/i)) {
-      const nextChar = e.key.toLowerCase();
-      const testText = typedText + nextChar;
-
-      if (isValidPrefix(testText, targetAnswer)) {
-        typedText = testText;
-        missCount = 0;
-        document.getElementById('hint-text').innerText = "";
-        updateInputDisplay();
-
-        let isComplete = (typedText === targetAnswer);
-        if (currentMode === 'roma') {
-          let normInput = typedText;
-          let normTarget = targetAnswer;
-          for (const [key, valList] of Object.entries(ROMA_VARIANTS)) {
-            valList.forEach(v => {
-              normInput = normInput.replace(v, key);
-              normTarget = normTarget.replace(v, key);
-            });
-          }
-          if (normInput === normTarget) isComplete = true;
-        }
-
-        if (isComplete) {
-          waitingNext = true;
-          fireConfetti();
-          speak("Great!");
-
-          if (playMode === 'test') {
-            // てすと：まちがい・ヒントなしなら 10てん、あれば 5てん
-            score += questionClean ? 10 : 5;
-            testResults.push(questionClean ? 'perfect' : 'ok');
-            questionNo++;
-            if (questionNo >= TEST_TOTAL) {
-              testFinished = true;
-              updateStatus();
-              setTimeout(finishTest, 800);
-            } else {
-              currentWordIndex++;
-              updateStatus();
-              setTimeout(nextQuestion, 700);
-            }
-          } else {
-            // れんしゅう：100てん ごとに たからばこガチャ
-            score += 10;
-            updateStatus();
-            currentWordIndex = (currentWordIndex + 1) % filteredList.length;
-            if (score % 100 === 0) {
-              // ガチャと きせかえが おわってから つぎの もんだいへ
-              setTimeout(() => Gacha.open('normal', { onClose: () => afterModals(nextQuestion) }), 800);
-            } else {
-              setTimeout(nextQuestion, 700);
-            }
-          }
-        }
-      } else {
-        shakeInput();
-        missCount++;
-        questionClean = false;
-
-        if (missCount >= 3) {
-          rescueShow();
-          missCount = 0;
-        }
-      }
-    }
-  }
-
-  /* ===== がめんの キーボード（タブレット・スマホ よう） ===== */
-  const KB_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm-'];
-  const KB_SAVE_KEY = 'hiyori-typing-keyboard';
-  // ゆびで さわる たんまつ（タブレット・スマホ）だけ true。マウスの パソコンは false
-  const touchQuery = window.matchMedia('(pointer: coarse)');
-
-  function buildKeyboard() {
-    const kb = document.getElementById('vkb');
-    kb.innerHTML = KB_ROWS.map((row, i) => {
-      let keys = [...row].map(ch => `<button type="button" tabindex="-1" class="vkb-key" data-key="${ch}">${ch}</button>`).join('');
-      if (i === KB_ROWS.length - 1) {
-        keys += `<button type="button" tabindex="-1" class="vkb-key wide" data-key="Backspace" aria-label="1もじ けす">⌫ けす</button>`;
-      }
-      return `<div class="vkb-row">${keys}</div>`;
-    }).join('');
-
-    // pointerdown で すぐ 入力（ダブルタップの ズームや フォーカスを ふせぐ）
-    kb.addEventListener('pointerdown', (e) => {
-      const btn = e.target.closest('.vkb-key');
-      if (!btn) return;
-      e.preventDefault();
-      btn.classList.add('pressed');
-      setTimeout(() => btn.classList.remove('pressed'), 120);
-      if (!samanthaVoice) loadVoices();
-      handleKey(btn.dataset.key);
-    });
-  }
-
-  function setKeyboardOpen(open) {
-    document.body.classList.toggle('kb-open', open);
-    document.getElementById('kb-toggle').innerText = open ? '⌨️ キーボードを しまう' : '⌨️ キーボードを 出す';
-    try { localStorage.setItem(KB_SAVE_KEY, open ? 'open' : 'closed'); } catch (e) { /* むし */ }
-    updateKeyboardSpace();
-    if (open) scrollGameIntoView();
-  }
-
-  // もんだいと 入力らんが キーボードの 上に 見えるように スクロール
-  function scrollGameIntoView() {
-    requestAnimationFrame(() => {
-      const kb = document.getElementById('vkb');
-      const bottom = document.getElementById('input-text').getBoundingClientRect().bottom;
-      const visibleBottom = window.innerHeight - kb.offsetHeight - 10;
-      if (bottom > visibleBottom) window.scrollBy({ top: bottom - visibleBottom, behavior: 'smooth' });
-    });
-  }
-
-  function toggleKeyboard() {
-    setKeyboardOpen(!document.body.classList.contains('kb-open'));
-  }
-
-  // キーボードの たかさぶん、下に すきまを あける
-  function updateKeyboardSpace() {
-    const kb = document.getElementById('vkb');
-    document.body.style.setProperty('--kb-h', (kb.offsetHeight + 12) + 'px');
-  }
-
-  function applyTouchMode() {
-    const isTouch = touchQuery.matches;
-    document.body.classList.toggle('is-touch', isTouch);
-    if (isTouch) {
-      // さいしょは 出す。「しまう」を えらんだ ことが あれば しまったまま
-      let saved = null;
-      try { saved = localStorage.getItem(KB_SAVE_KEY); } catch (e) { /* むし */ }
-      setKeyboardOpen(saved !== 'closed');
-    } else {
-      document.body.classList.remove('kb-open');
-    }
-  }
-
-  window.addEventListener('resize', updateKeyboardSpace);
-  if (touchQuery.addEventListener) touchQuery.addEventListener('change', applyTouchMode);
+  });
 
   window.onload = () => {
-    buildKeyboard();
-    applyTouchMode();
-    Closet.mountMini(document.getElementById('mini-avatar'));
-    loadVoices();
-    initGame();
+    Play.init();
+    // さいしょに「だれが あそぶ？」
+    Screens.showPlayers();
   };
 </script>
 </body>
