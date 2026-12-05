@@ -4,7 +4,7 @@
  * localStorage に ぜんぶの プレイヤーの きろくを ほぞんします。
  *
  *   Store    : プレイヤーの ついか・さくじょ・きりかえ、おとなの 番号、
- *              バックアップ（書きだし・よみこみ）
+ *              バックアップ（ぜんいん まとめて／1人ずつ の 書きだし、プレイヤーごとの よみこみ）
  *   Wardrobe : いま あそんでいる プレイヤーの アイテム・ふく・色
  *              （ガチャ・きせかえルームは これを つかいます）
  *
@@ -183,8 +183,50 @@
     update(fn) { const p = current(); if (p) { fn(p); save(); } },
 
     /* --- バックアップ --- */
+    // ぜんいん まとめて（おとなの 番号も 入る）
     exportData() {
       return { app: 'hiyori-typing', version: 2, savedAt: new Date().toISOString(), data: JSON.parse(JSON.stringify(state)) };
+    },
+    // 1人ずつ（おとなの 番号は 入れない）
+    exportPlayer(id) {
+      const p = this.get(id);
+      if (!p) return null;
+      return { app: 'hiyori-typing', version: 2, kind: 'player', savedAt: new Date().toISOString(), data: { players: [JSON.parse(JSON.stringify(p))] } };
+    },
+    // バックアップの ファイルを よむ。{ kind: 'all' | 'player', players: [...] }／だめなら null
+    // （むかしの「ぜんいん まとめて」の ファイルも よめる）
+    readBackup(obj) {
+      const raw = obj && obj.app === 'hiyori-typing' ? obj.data : obj;
+      if (!raw || typeof raw !== 'object' || !Array.isArray(raw.players)) return null;
+      const players = raw.players.filter((p) => p && typeof p === 'object').map(normalizePlayer);
+      const ids = new Set();
+      return {
+        kind: obj && obj.kind === 'player' ? 'player' : 'all',
+        players: players.filter((p) => (ids.has(p.id) ? false : ids.add(p.id)))
+      };
+    },
+    // ファイルの プレイヤーと 同じ人（id が 同じ。なければ 名前が 同じ）
+    matchPlayer(p) {
+      return state.players.find((x) => x.id === p.id) || state.players.find((x) => x.name === p.name) || null;
+    },
+    // 1人ぶん もどす。同じ人が いれば 上書き、いなければ ついか。
+    // 'replaced' / 'added' / 'full'（6人を こえるので ついか できない）
+    restorePlayer(p, overwriteId) {
+      const data = normalizePlayer(JSON.parse(JSON.stringify(p)));
+      if (overwriteId) {
+        const i = state.players.findIndex((x) => x.id === overwriteId);
+        if (i >= 0) {
+          data.id = overwriteId;
+          state.players[i] = data;
+          save();
+          return 'replaced';
+        }
+      }
+      if (state.players.length >= MAX_PLAYERS) return 'full';
+      if (state.players.some((x) => x.id === data.id)) data.id = normalizePlayer({}).id;
+      state.players.push(data);
+      save();
+      return 'added';
     },
     // ファイルの 中みを しらべて もどす。だめなら false
     importData(obj) {
