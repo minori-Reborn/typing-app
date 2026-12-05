@@ -28,4 +28,5 @@
 
 ## 作業の最後に
 
+- js・css を変えたら、index.html の版の番号（`<head>` の `APP_VERSION`）を上げる。
 - 必ずコミットして GitHub にプッシュし、`main` へのプルリクエストを作る。

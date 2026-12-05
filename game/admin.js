@@ -125,12 +125,49 @@
     });
   }
 
+  // iPhone・iPad（WebKit）か。iPad は Mac の ふりを するので、タッチの 数でも 見る
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  // ファイルを えらぶ。えらんだら File、やめたら null
+  //  - input を ページに 見えない かたちで 入れてから click()（入れないと iPhone で ひらかない ことが ある）
+  //  - iPhone では accept を つけない（.json が 灰色に なって えらべない ことが ある）。
+  //    えらんだ あとに 中みで バックアップか しらべる（restoreFromFile）
+  //  - えらんだ あと・やめた あとは input を とりのぞく
+  let cancelPick = null;
   function pickFile() {
+    if (cancelPick) cancelPick(); // まえの ぶんが のこっていたら おわらせる（また おせるように）
     return new Promise((resolve) => {
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = '.json,application/json';
-      input.addEventListener('change', () => resolve(input.files && input.files[0] ? input.files[0] : null));
+      if (!isIOS()) input.accept = '.json,application/json';
+      input.setAttribute('aria-hidden', 'true');
+      input.tabIndex = -1;
+      input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+
+      let done = false;
+      let focusTimer = null;
+      const finish = (file) => {
+        if (done) return;
+        done = true;
+        clearTimeout(focusTimer);
+        global.removeEventListener('focus', onFocus);
+        if (cancelPick === cancel) cancelPick = null;
+        input.remove();
+        resolve(file || null);
+      };
+      const cancel = () => finish(null);
+      // ファイルを えらばずに とじた とき：cancel が くる ブラウザと、ページに フォーカスが もどるだけの ブラウザが ある
+      const onFocus = () => {
+        clearTimeout(focusTimer);
+        focusTimer = setTimeout(() => { if (!input.files || !input.files.length) finish(null); }, 1500);
+      };
+      input.addEventListener('change', () => finish(input.files && input.files[0]));
+      input.addEventListener('cancel', cancel);
+      global.addEventListener('focus', onFocus);
+      cancelPick = cancel;
+
+      document.body.appendChild(input);
       input.click();
     });
   }
@@ -138,7 +175,10 @@
   // ファイルに 入っている プレイヤーだけ もどす（ほかの 子の きろくは そのまま）
   async function restoreFromFile(file) {
     let obj = null;
-    try { obj = JSON.parse(await file.text()); } catch (e) { obj = null; }
+    // 写真など 大きな ファイルは よまない（バックアップは ずっと 小さい）
+    if (file.size <= 5 * 1024 * 1024) {
+      try { obj = JSON.parse(await file.text()); } catch (e) { obj = null; }
+    }
     const backup = Store.readBackup(obj);
     if (!backup || !backup.players.length) {
       await UI.alert('この ファイルは つかえません。<br>バックアップの ファイル（typing-backup-…json）を えらんでください。');

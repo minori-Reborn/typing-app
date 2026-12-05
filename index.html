@@ -6,8 +6,23 @@
   <title>ひよりの English Typing Game</title>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700,900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <link rel="stylesheet" href="items/items.css">
-  <link rel="stylesheet" href="game/game.css">
+  <script>
+    /* ==========================================================
+     * ★ 版の 番号（ここ 1か所だけ）
+     * js・css を かえたら、この 番号を 上げてください（れい：20261205a → 20261205b）。
+     * スマホの ブラウザが 古い js・css を つかいつづけないように、
+     * 下の loadCss / loadJs で、ぜんぶの ファイルに ?v=番号 を つけて 読みこみます。
+     * ========================================================== */
+    window.APP_VERSION = '20261205a';
+    // document.write で 書くので、ふつうの <link>・<script> と 同じ じゅんばんで 読みこまれる
+    window.loadCss = function (files) {
+      files.forEach(function (f) { document.write('<link rel="stylesheet" href="' + f + '?v=' + window.APP_VERSION + '">'); });
+    };
+    window.loadJs = function (files) {
+      files.forEach(function (f) { document.write('<script src="' + f + '?v=' + window.APP_VERSION + '"><\/script>'); });
+    };
+    loadCss(['items/items.css', 'game/game.css']);
+  </script>
   <style>
     :root {
       /* パステルレインボー カラー定義 */
@@ -498,25 +513,17 @@
   </div>
 </div>
 
-<!-- ことば（words/ フォルダ） -->
-<script src="words/stages.js"></script>
-<script src="words/stage1.js"></script>
-<script src="words/stage2.js"></script>
-<!-- アイテム・きせかえ まわり（items/ フォルダ） -->
-<script src="items/data.js"></script>
-<script src="items/avatar.js"></script>
-<script src="items/storage.js"></script>
-<script src="items/effects.js"></script>
-<script src="items/gacha.js"></script>
-<script src="items/closet.js"></script>
-<!-- ゲーム（game/ フォルダ） -->
-<script src="game/ui.js"></script>
-<script src="game/kana.js"></script>
-<script src="game/admin.js"></script>
-<script src="game/screens.js"></script>
-<script src="game/stagesel.js"></script>
-<script src="game/showcase.js"></script>
-<script src="game/play.js"></script>
+<!-- js は ぜんぶ ?v=版の番号 つきで 読みこむ（番号は <head> の APP_VERSION） -->
+<script>
+  loadJs([
+    // ことば（words/ フォルダ）
+    'words/stages.js', 'words/stage1.js', 'words/stage2.js',
+    // アイテム・きせかえ まわり（items/ フォルダ）
+    'items/data.js', 'items/avatar.js', 'items/storage.js', 'items/effects.js', 'items/gacha.js', 'items/closet.js',
+    // ゲーム（game/ フォルダ）
+    'game/ui.js', 'game/kana.js', 'game/admin.js', 'game/screens.js', 'game/stagesel.js', 'game/showcase.js', 'game/play.js'
+  ]);
+</script>
 <script>
   Screens.onLogin(() => Play.onLogin());
 
