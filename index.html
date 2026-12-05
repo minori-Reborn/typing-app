@@ -13,7 +13,7 @@
      * スマホの ブラウザが 古い js・css を つかいつづけないように、
      * 下の loadCss / loadJs で、ぜんぶの ファイルに ?v=番号 を つけて 読みこみます。
      * ========================================================== */
-    window.APP_VERSION = '20261205a';
+    window.APP_VERSION = '20261205b';
     // document.write で 書くので、ふつうの <link>・<script> と 同じ じゅんばんで 読みこまれる
     window.loadCss = function (files) {
       files.forEach(function (f) { document.write('<link rel="stylesheet" href="' + f + '?v=' + window.APP_VERSION + '">'); });

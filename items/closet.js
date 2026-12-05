@@ -3,6 +3,9 @@
  * ----------------------------------------------------------
  * Closet.open()              : きせかえルームを ひらく
  * Closet.mountMini(element)  : タイピング画面に 小さいアバターを出す
+ *
+ * スマホの はば（680px いか）では、上の 小さい キャラを タップすると
+ * キャラを 画面いっぱいに 大きく 見せる（PC では なにも おきない）
  * ========================================================== */
 (function (global) {
   'use strict';
@@ -10,6 +13,9 @@
   const { ITEMS, RARITY, SLOTS } = global.ItemData;
   let overlay = null;
   let view = 'front';
+  let zoom = null;
+  const PHONE = '(max-width: 680px)';
+  const isPhone = () => !!(global.matchMedia && global.matchMedia(PHONE).matches);
 
   function build() {
     overlay = document.createElement('div');
@@ -35,8 +41,31 @@
             <div class="hy-item-grid-wrap"></div>
           </div>
         </div>
+      </div>
+      <div class="hy-zoom" aria-hidden="true">
+        <div class="hy-zoom-sparkles"></div>
+        <button type="button" class="hy-zoom-avatar" aria-label="とじる"></button>
+        <div class="hy-zoom-bar">
+          <div class="hy-view-toggle">
+            <button type="button" class="hy-btn small" data-view="front">🙂 まえ</button>
+            <button type="button" class="hy-btn small" data-view="back">🔄 うしろ</button>
+          </div>
+          <button type="button" class="hy-btn small primary hy-zoom-close">とじる</button>
+        </div>
       </div>`;
     document.body.appendChild(overlay);
+    zoom = overlay.querySelector('.hy-zoom');
+
+    // スマホ：小さい キャラを タップ → 大きく 見る
+    overlay.querySelector('.hy-stage').addEventListener('click', () => { if (isPhone()) openZoom(); });
+    zoom.querySelector('.hy-zoom-avatar').addEventListener('click', closeZoom);
+    zoom.querySelector('.hy-zoom-close').addEventListener('click', closeZoom);
+    // PC の はばに なったら（スマホを よこに した ときなど）大きい 見せかたは やめる
+    if (global.matchMedia) {
+      const mq = global.matchMedia(PHONE);
+      const onChange = () => { if (!mq.matches) closeZoom(); };
+      if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
+    }
 
     overlay.querySelector('.hy-close').addEventListener('click', close);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
@@ -79,8 +108,9 @@
   }
 
   function renderStage() {
-    overlay.querySelector('.hy-stage-avatar').innerHTML =
-      global.AvatarRenderer.render(global.Wardrobe.getEquipped(), view, { colors: global.Wardrobe.getColors() });
+    const svg = global.AvatarRenderer.render(global.Wardrobe.getEquipped(), view, { colors: global.Wardrobe.getColors() });
+    overlay.querySelector('.hy-stage-avatar').innerHTML = svg;
+    if (isZoomOpen()) zoom.querySelector('.hy-zoom-avatar').innerHTML = svg;
     overlay.querySelectorAll('[data-view]').forEach((b) =>
       b.classList.toggle('active', b.dataset.view === view));
   }
@@ -145,6 +175,34 @@
       }).join('');
   }
 
+  /* ---------- 大きく 見る（スマホだけ） ---------- */
+  const SPARKS = ['✨', '⭐', '💖', '✨', '🌟', '💗', '✨', '⭐', '💫', '✨', '💖', '🌟'];
+  function sparklesHtml() {
+    // 画面の ふちに ちらばらせる（まん中の キャラには かぶせない）
+    return SPARKS.map((c, i) => {
+      const left = i % 2 ? 72 + Math.random() * 22 : 4 + Math.random() * 22;
+      const top = 6 + (i / SPARKS.length) * 70 + Math.random() * 6;
+      const size = 16 + Math.round(Math.random() * 14);
+      const delay = (Math.random() * 1.6).toFixed(2);
+      return `<span style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%;font-size:${size}px;animation-delay:${delay}s">${c}</span>`;
+    }).join('');
+  }
+  function isZoomOpen() { return !!zoom && zoom.classList.contains('open'); }
+  function openZoom() {
+    zoom.querySelector('.hy-zoom-sparkles').innerHTML = sparklesHtml();
+    zoom.classList.add('open');
+    zoom.setAttribute('aria-hidden', 'false');
+    renderStage();
+    zoom.querySelector('.hy-zoom-close').focus({ preventScroll: true });
+  }
+  function closeZoom() {
+    if (!isZoomOpen()) return;
+    zoom.classList.remove('open');
+    zoom.setAttribute('aria-hidden', 'true');
+    zoom.querySelector('.hy-zoom-avatar').innerHTML = '';
+    zoom.querySelector('.hy-zoom-sparkles').innerHTML = '';
+  }
+
   function refresh() {
     renderStage();
     renderColors();
@@ -159,6 +217,7 @@
   }
 
   function close() {
+    closeZoom();
     if (overlay) overlay.classList.remove('open');
   }
 
@@ -168,7 +227,7 @@
   document.addEventListener('keydown', (e) => {
     if (!isOpen()) return;
     e.stopPropagation();
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape') { if (isZoomOpen()) closeZoom(); else close(); }
   }, true);
 
   /* ---------- タイピング画面の 小さいアバター ---------- */
